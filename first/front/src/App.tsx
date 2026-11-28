@@ -249,7 +249,7 @@ export default function App() {
 
         {/* Экран 4: Управление заказами (Менеджер / Администратор) */}
         {screen === "orders" && canManageOrders && (
-          <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders} products={products} setProducts={setProducts} userRole={user.role_code} />
+          <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders} products={products} setProducts={setProducts} userRole={user.role_code} users={users}/>
         )}
       </main>
     </div>
