@@ -1,0 +1,2 @@
+
+const Category = sequalize.define()
