@@ -17,6 +17,7 @@ const Product = sequelize.define('Product', {
             min: 0
         }
     },
+    // discountPercent: {type: DataTypes.INTEGER, allowNull: false},
 })
 
 module.exports = {Product}

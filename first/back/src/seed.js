@@ -55,6 +55,7 @@ async function seed() {
                 base_price: 5600,
                 image: "/images/airrun.png",
                 stock: 12,
+                // discountPercent: 0,
             },
             {
                 id: 2,
@@ -66,6 +67,7 @@ async function seed() {
                 base_price: 11200,
                 image: "/images/streetlow.png",
                 stock: 3,
+                // discountPercent: 0,
             },
             {
                 id: 3,
@@ -77,6 +79,7 @@ async function seed() {
                 base_price: 7600,
                 image: null,
                 stock: 5,
+                // discountPercent: 0,
             },
             {
                 id: 4,
@@ -88,6 +91,7 @@ async function seed() {
                 base_price: 12800,
                 image: "/images/track.png",
                 stock: 9,
+                // discountPercent: 0,
             },
             {
                 id: 5,
@@ -99,6 +103,7 @@ async function seed() {
                 base_price: 4600,
                 image: null,
                 stock: 2,
+                // discountPercent: 0,
             },
         ]);
 
@@ -130,16 +135,17 @@ async function seed() {
                 status: "completed",
                 totalPrice: 17400, // 12800 + 4600
                 totalCount: 2,
-                createdAt: new Date("2026-10-15"),
+                createdAt: new Date("2026-11-15"),
             },
             {
                 id: 2,
                 userId: 2,
-                status: "completed",
+                status: "cancelled",
                 totalPrice: 5600,
                 totalCount: 1,
-                createdAt: new Date("2026-09-12"),
+                createdAt: new Date("2026-11-12"),
             },
+
         ]);
 
         await OrderItem.bulkCreate([
@@ -164,6 +170,14 @@ async function seed() {
                 orderId: 2,
                 variantId: 101,
                 productId: 1,
+                quantity: 1,
+                unit_price: 5600,
+            },
+            {
+                id: 1004,
+                orderId: 2,
+                variantId: 401,
+                productId: 4,
                 quantity: 1,
                 unit_price: 5600,
             },
