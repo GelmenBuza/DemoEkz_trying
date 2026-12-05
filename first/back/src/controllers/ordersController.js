@@ -286,7 +286,8 @@ const updateOrder = async (req, res) => {
                     res.status(200).json({message: 'Success', order: finalOrder});
                     return;
                 }
-
+                let totalPrice = 0;
+                let totalCount = 0;
                 for (const item of updatedItems) {
                     const orderItemQuantity = await OrderItem.findOne({
                         where: {variantId: item.id, orderId},
@@ -317,6 +318,15 @@ const updateOrder = async (req, res) => {
                         },
                     )
 
+                    const {unit_price} = await OrderItem.findOne({
+                        where: {variantId: item.id, orderId},
+                        transaction: t,
+                        attributes: ['unit_price'],
+                    })
+
+                    totalPrice += unit_price * item.quantity;
+                    totalCount += item.quantity;
+
                     await Variant.update(
                         {quantity: variantQuantity.quantity - deltaQuantity},
                         {
@@ -336,6 +346,14 @@ const updateOrder = async (req, res) => {
                         {where: {id: productId}, transaction: t}
                     )
                 }
+
+                await Order.update(
+                    {totalPrice, totalCount},
+                    {
+                        where: {id: orderId},
+                        transaction: t
+                    }
+                )
 
                 const finalOrder = await Order.findByPk(orderId, {
                     include: {
@@ -364,7 +382,86 @@ const updateOrder = async (req, res) => {
 }
 
 const deleteOrder = async (req, res) => {
+    try {
+        const userId = req?.headers['x-user-id'] || undefined;
 
+        if (!userId) {
+            res.status(401).json({message: 'Not authorized'});
+            return;
+        }
+        const user = await User.findByPk(userId);
+        if (!user) {
+            res.status(401).json({message: 'Not authorized'});
+            return;
+        }
+        if (user.role_code !== 'admin') {
+            res.status(403).json({message: 'Forbidden'});
+            return;
+        }
+
+        const orderId = Number(req.params.id)
+        if (!orderId) {
+            res.status(404).json({message: 'orderId not found'});
+            return;
+        }
+
+        const order = await Order.findByPk(orderId);
+        if (!order) {
+            res.status(404).json({message: 'Order not found'});
+            return;
+        }
+
+        const t = await sequelize.transaction();
+
+        try {
+            if (order.status === 'cancelled') {
+                await OrderItem.destroy({where: {orderId: order.id}, transaction: t});
+                await Order.destroy({where: {id: order.id}, transaction: t});
+
+                await t.commit()
+
+                res.status(200).json({message: 'Success'});
+                return;
+            } else {
+                const orderItems = await OrderItem.findAll({where: {orderId: order.id}, transaction: t});
+                const productId = orderItems[0].productId
+                let totalCount = 0;
+                for (const orderItem of orderItems) {
+                    totalCount += orderItem.quantity;
+                    const {quantity} = await Variant.findByPk(orderItem.variantId, {
+                        attributes: ['quantity'],
+                        transaction: t
+                    });
+                    await Variant.update(
+                        {quantity: quantity + orderItem.quantity},
+                        {
+                            where: {id: orderItem.variantId},
+                            transaction: t
+                        }
+                    )
+                }
+
+                const {stock} = await Product.findByPk(productId, {attributes: ['stock'], transaction: t});
+                await Product.update({stock: stock + totalCount}, {where: {id: productId}, transaction: t})
+
+                await OrderItem.destroy({where: {orderId: orderId}, transaction: t});
+                await Order.destroy({where: {id: orderId}, transaction: t});
+
+                await t.commit();
+
+                res.status(200).json({message: 'Success'});
+                return;
+            }
+        } catch (err) {
+            await t.rollback();
+            console.error(err);
+            res.status(404).json({message: 'Ошибка при удалении заказа'});
+        }
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({message: 'Internal server error'});
+    }
 }
 
 module.exports = {getOrders, createOrder, updateOrder, deleteOrder}
