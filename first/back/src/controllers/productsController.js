@@ -8,7 +8,7 @@ const getProducts = async (req, res) => {
         const {search, categoryId, sort} = req.query;
 
         const where = {}
-        let order = ''
+        let order = []
 
         if (search && search.trim()) {
             where['name'] = {[Op.iLike]: `%${search.trim()}%`};
@@ -18,26 +18,27 @@ const getProducts = async (req, res) => {
         }
         if (sort && sort.trim()) {
             if (sort === 'price_asc') {
-                order = 'ASC';
+                order = [['base_price', 'ASC']];
             } else if (sort === 'price_desc') {
-                order = 'DESC';
+                order = [['base_price', 'ASC']];
             }
         }
 
         const products = await Product.findAll({
             where: where,
-            order: [["base_price", order]],
+            order: order,
             attributes: {exclude: ['createdAt', 'updatedAt']},
             include: [{model: Variant, as: 'variants', attributes: {exclude: ['createdAt', 'updatedAt']}}],
         })
-        const normalizedProducts = products.map(async (product) => {
+        const normalizedProducts = await Promise.all(products.map(async (product) => {
             const isDiscount = await discountHave(product.id);
+            const jsonProduct = product.toJSON();
             return {
-                ...product,
+                ...jsonProduct,
                 discountPercent: isDiscount ? 25 : 0,
                 finalPrice: isDiscount ? product.base_price * 0.75 : product.base_price
             }
-        })
+        }))
 
         res.status(200).json({message: 'Success', products: normalizedProducts});
     } catch (err) {
