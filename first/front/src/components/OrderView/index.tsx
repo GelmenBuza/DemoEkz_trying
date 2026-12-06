@@ -1,9 +1,22 @@
 import {useState} from "react";
+import type {Order} from "../../interfaces/orders.ts";
+import type {Product} from "../../interfaces/products.ts";
+import * as React from "react";
+import type {OrderItem} from "../../interfaces/orderItems.ts";
+import type {User} from "../../interfaces/users.ts";
+import type {Variant} from "../../interfaces/variants.ts";
 
-export default function OrderView({order, setOrders, products, setProducts, userRole}) {
+export default function OrderView({order, setOrders, products, setProducts, userRole, users}: {
+    order: Order;
+    setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
+    products: Product[];
+    setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+    userRole: string;
+    users: User[];
+}) {
     const [attention, setAttention] = useState(false);
     const [isUpdating, setIsUpdating] = useState(false);
-    const [draftItems, setDraftItems] = useState([]);
+    const [draftItems, setDraftItems] = useState<OrderItem[]>([]);
 
     const handleStartEdit = () => {
         setDraftItems(order.items.map((item) => ({...item})));
@@ -16,14 +29,14 @@ export default function OrderView({order, setOrders, products, setProducts, user
         setDraftItems([]);
     };
 
-    const getAvailableQuantity = (variantId, remainderOnWarehouse) => {
+    const getAvailableQuantity = (variantId: number, remainderOnWarehouse: number) => {
         const reservedInOriginal = order.items
-            .filter((i) => i.variant_id === variantId)
+            .filter((i) => i.variantId === variantId)
             .reduce((acc, i) => acc + i.quantity, 0);
         return remainderOnWarehouse + reservedInOriginal;
     };
 
-    const handleProductChange = (itemId, newProductId) => {
+    const handleProductChange = (itemId: number, newProductId: string) => {
         const product = products.find((p) => p.id === +newProductId);
         if (!product) return;
 
@@ -45,7 +58,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
         );
     };
 
-    const handleVariantChange = (itemId, product, newVariantId) => {
+    const handleVariantChange = (itemId: number, product: Product, newVariantId: string) => {
         const variant = product?.variants.find((v) => v.id === +newVariantId);
         if (!variant) return;
 
@@ -63,7 +76,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
         );
     };
 
-    const handleQuantityChange = (itemId, newQuantity) => {
+    const handleQuantityChange = (itemId: number, newQuantity: string) => {
         setDraftItems((prev) =>
             prev.map((item) =>
                 item.id === itemId ? {...item, quantity: +newQuantity} : item
@@ -71,11 +84,11 @@ export default function OrderView({order, setOrders, products, setProducts, user
         );
     };
 
-    const handleSaveOrder = (e) => {
+    const handleSaveOrder = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         const isValid = draftItems.every(
-            (item) => item.product_id > 0 && item.variant_id > 0 && item.quantity >= 1
+            (item) => item.productId > 0 && item.variantId > 0 && item.quantity >= 1
         );
         if (!isValid) return;
 
@@ -83,11 +96,11 @@ export default function OrderView({order, setOrders, products, setProducts, user
             prev.map((product) => {
                 const updatedVariants = product.variants.map((variant) => {
                     const returnedQuantity = order.items
-                        .filter((i) => i.variant_id === variant.id)
+                        .filter((i) => i.variantId === variant.id)
                         .reduce((sum, i) => sum + i.quantity, 0);
 
                     const takenQty = draftItems
-                        .filter((i) => i.variant_id === variant.id)
+                        .filter((i) => i.variantId === variant.id)
                         .reduce((sum, i) => sum + i.quantity, 0);
 
                     if (returnedQuantity === 0 && takenQty === 0) return variant;
@@ -114,14 +127,13 @@ export default function OrderView({order, setOrders, products, setProducts, user
             prev.map((product) => {
                 let currentProduct = product;
                 for (const orderItem of order.items) {
-                    if (currentProduct.id === orderItem.product_id) {
+                    if (currentProduct.id === orderItem.productId) {
                         const updatedVariants = currentProduct.variants.map((variant) =>
-                            variant.id === orderItem.variant_id
+                            variant.id === orderItem.variantId
                                 ? {...variant, quantity: variant.quantity + orderItem.quantity}
                                 : variant
                         );
-                        const {count, discount, ...rest} = currentProduct;
-                        currentProduct = {...rest, variants: updatedVariants};
+                        currentProduct = {...currentProduct, variants: updatedVariants};
                     }
                 }
                 return currentProduct;
@@ -132,6 +144,24 @@ export default function OrderView({order, setOrders, products, setProducts, user
     };
 
     const displayedItems = isUpdating ? draftItems : order.items;
+
+    const currentUser = users.find((user) => user.id === order.userId)
+
+    const getCurrentProduct = (id: number): Product | null => {
+        const product = products.find((p) => p.id === id);
+
+        if (!product) return null;
+        return product
+    }
+
+    const getCurrentVariant = (id: number, productId: number): Variant | null => {
+        const product = getCurrentProduct(id);
+        if (!product) return null;
+
+        const variant = product.variants.find((v) => v.id === id);
+        if (!variant) return null;
+        return variant;
+    }
 
     return (
         <div className="panel" style={{marginTop: "16px"}}>
@@ -161,12 +191,12 @@ export default function OrderView({order, setOrders, products, setProducts, user
             </div>
 
             <div className="panel">
-                <p><strong>Дата заказа:</strong> {order.order_date}</p>
-                <p><strong>ФИО клиента:</strong> {order.client_full_name}</p>
+                <p><strong>Дата заказа:</strong> {order.createdAt}</p>
+                <p><strong>ФИО клиента:</strong> {currentUser?.fullName ?? '-'}</p>
                 <p>
                     <strong>Итоговая сумма:</strong>{" "}
                     {displayedItems.reduce((acc, item) => {
-                        const hasDiscount = products.find((p) => p.id === item.product_id)?.discount;
+                        const hasDiscount = products.find((p) => p.id === item.productId)?.discountPercent;
                         const price = hasDiscount ? item.unit_price * 0.75 : item.unit_price;
                         return acc + price * item.quantity;
                     }, 0)}
@@ -179,9 +209,13 @@ export default function OrderView({order, setOrders, products, setProducts, user
                 {isUpdating ? (
                     <form onSubmit={handleSaveOrder}>
                         {draftItems.map((item) => {
-                            const currentProduct = products.find((p) => p.id === item.product_id);
+                            const currentProduct = products.find((p) => p.id === item.productId);
+                            if (!currentProduct) {
+                                console.error("Нет продукта во вьюшке")
+                                return;
+                            }
                             const currentVariant = currentProduct?.variants.find(
-                                (v) => v.id === item.variant_id
+                                (v) => v.id === item.variantId
                             );
                             const maxQty = currentVariant
                                 ? getAvailableQuantity(currentVariant.id, currentVariant.quantity)
@@ -194,7 +228,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
                                         <label>
                                             <strong>Модель: </strong>
                                             <select
-                                                value={item.product_id}
+                                                value={item.productId}
                                                 onChange={(e) => handleProductChange(item.id, e.target.value)}
                                             >
                                                 {products.map((product) => (
@@ -210,7 +244,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
                                         <label>
                                             <strong>Выбранный размер: </strong>
                                             <select
-                                                value={item.variant_id}
+                                                value={item.variantId}
                                                 onChange={(e) =>
                                                     handleVariantChange(item.id, currentProduct, e.target.value)
                                                 }
@@ -240,7 +274,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
                                                 min={1}
                                                 max={maxQty}
                                                 value={item.quantity}
-                                                disabled={item.variant_id === -1}
+                                                disabled={item.variantId === -1}
                                                 onChange={(e) => handleQuantityChange(item.id, e.target.value)}
                                             />
                                         </label>
@@ -261,8 +295,11 @@ export default function OrderView({order, setOrders, products, setProducts, user
                 ) : (
                     order.items.map((item) => (
                         <div key={`item_${item.id}`} className="panel" style={{marginBottom: "12px", marginTop: "8px"}}>
-                            <p><strong>Модель:</strong> {item.manufacturer_name} | {item.product_name}</p>
-                            <p><strong>Выбранный размер:</strong> {item.size}</p>
+                            <p>
+                                <strong>Модель:</strong> {getCurrentProduct(item.productId)?.manufacturer_name ?? '-'} | {getCurrentProduct(item.productId)?.name ?? '-'}
+                            </p>
+                            <p><strong>Выбранный
+                                размер:</strong> {getCurrentVariant(item.variantId, item.productId)?.size ?? '-'}</p>
                             <p><strong>Количество:</strong> {item.quantity}</p>
                             <p><strong>Цена за единицу:</strong> {item.unit_price}</p>
                         </div>

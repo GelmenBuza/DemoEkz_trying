@@ -1,6 +1,11 @@
+import type {Notice} from "../../interfaces/notice.ts";
+import * as React from "react";
 
 
-export default function NoticeBanner({notice, setNotice}) {
+export default function NoticeBanner({notice, setNotice}: {
+    notice: Notice,
+    setNotice: React.Dispatch<React.SetStateAction<Notice | null>>
+}) {
 
     return (
         <div className={`notice notice-${notice.type}`}>

@@ -1,6 +1,6 @@
 const {Op} = require("sequelize");
 const {Product, Variant} = require("../models");
-const router = require("../routes/authRoutes");
+const {discountHave} = require("../utils/discountHave");
 
 
 const getProducts = async (req, res) => {
@@ -23,7 +23,6 @@ const getProducts = async (req, res) => {
                 order = 'DESC';
             }
         }
-        // TODO: Добавить проверку на скидку и добавлять её
 
         const products = await Product.findAll({
             where: where,
@@ -31,7 +30,16 @@ const getProducts = async (req, res) => {
             attributes: {exclude: ['createdAt', 'updatedAt']},
             include: [{model: Variant, as: 'variants', attributes: {exclude: ['createdAt', 'updatedAt']}}],
         })
-        res.status(200).json({message: 'Success', products: products});
+        const normalizedProducts = products.map(async (product) => {
+            const isDiscount = await discountHave(product.id);
+            return {
+                ...product,
+                discountPercent: isDiscount ? 25 : 0,
+                finalPrice: isDiscount ? product.base_price * 0.75 : product.base_price
+            }
+        })
+
+        res.status(200).json({message: 'Success', products: normalizedProducts});
     } catch (err) {
         res.status(500).send({message: 'Eternal server error', error: err});
         console.error(err)

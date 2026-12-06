@@ -1,11 +1,14 @@
-export function catalogLogic(products, orders) {
+import type {Product} from "../interfaces/products.ts";
+import type {Order} from "../interfaces/orders.ts";
+
+export function catalogLogic(products: Product[], orders: Order[]) {
     const month = new Date().getMonth();
-    const idInOrder = []
+    const idInOrder: number[] = []
 
     const updatedProduct = products
 
     orders.forEach(order => {
-        if (+order["order_date"].split('-')[1] === month) {
+        if (+order["createdAt"].split('-')[1] === month) {
             order.items.find(item => {
                 idInOrder.push(item.id);
             })
@@ -13,7 +16,7 @@ export function catalogLogic(products, orders) {
     })
 
     updatedProduct.map((product) => {
-        product.count = product.variants.reduce((acc, ell) => acc + ell.quantity, 0);
+        product.totalCount = product.variants.reduce((acc, ell) => acc + ell.quantity, 0);
         product.discount = product.id in idInOrder;
     })
 

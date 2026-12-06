@@ -1,10 +1,10 @@
-import { useState } from "react"
+import type {HeaderInterface} from "../../interfaces/headerEllement.ts";
 
 
-export default function Header({ navigateTo, COMPANY_NAME, canManageOrders, user, handleLogout, setOpenDraftMenu }) {
+export default function Header({navigateTo, COMPANY_NAME, canManageOrders, user, handleLogout, setOpenDraftMenu}: HeaderInterface) {
 
     return (
-        < header className="app-header" >
+        < header className="app-header">
             <div
                 className="brand"
                 onClick={() => navigateTo("catalog")}
@@ -33,7 +33,7 @@ export default function Header({ navigateTo, COMPANY_NAME, canManageOrders, user
                 {user ? (
                     <>
                         <div className="user-badge">
-                            <div className="user-fio">{user.full_name}</div>
+                            <div className="user-fio">{user.fullName}</div>
                             <div className="user-role">{user.role_name}</div>
                         </div>
                         <button onClick={() => setOpenDraftMenu(true)}>
@@ -57,6 +57,6 @@ export default function Header({ navigateTo, COMPANY_NAME, canManageOrders, user
                     </button>
                 )}
             </div>
-        </header >
+        </header>
     )
 }

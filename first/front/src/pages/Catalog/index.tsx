@@ -1,6 +1,7 @@
 import ProductCard from '../../components/ProductCard'
-import {catalogLogic} from "../../uttils/catalogLogic.ts";
+// import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import {useState} from 'react'
+import type {CatalogInterface} from '../../interfaces/catalogPage.ts'
 
 export default function Catalog({
                                     initialDataset,
@@ -10,21 +11,25 @@ export default function Catalog({
                                     user,
                                     navigateTo,
                                     setSelectedProductId
-                                }) {
+                                }: CatalogInterface) {
     const [search, setSearch] = useState('')
     const [filterId, setFilterId] = useState('')
     const [sortType, setSortType] = useState('off')
 
-    const updatedProducts = catalogLogic(products, orders)
+    // const updatedProducts = catalogLogic(products, orders)
 
-    const categoriesArr = ['Все категории', ...categories]
+    if (categories === undefined) {
+        console.error("Категории undefined в каталоге!!!")
+        return;
+    }
+    const categoriesArr = [{id: -1, name: 'Все категории'}, ...categories]
 
-    const filteredProducts = updatedProducts
+    const filteredProducts = products
         .filter((product) => {
             const flags = {filterFlag: true, searchFlag: true}
 
             if (filterId && filterId !== 'Все категории') {
-                flags.filterFlag = product.category_id === parseInt(filterId);
+                flags.filterFlag = product.categoryId === parseInt(filterId);
             }
 
             if (search) {
@@ -34,8 +39,8 @@ export default function Catalog({
             return flags.filterFlag && flags.searchFlag;
         }).sort((a, b) => {
             if (sortType === 'off') return 0
-            const aPrice = a.discount ? a.base_price * 0.75 : a.base_price
-            const bPrice = b.discount ? b.base_price * 0.75 : b.base_price
+            const aPrice = a.discountPercent ? a.base_price * 0.75 : a.base_price
+            const bPrice = b.discountPercent ? b.base_price * 0.75 : b.base_price
             if (aPrice > bPrice) {
                 return sortType === 'toTop' ?
                     1
@@ -50,7 +55,7 @@ export default function Catalog({
         });
 
 
-    function handleClick(id) {
+    function handleClick(id: number) {
         setSelectedProductId(id)
         navigateTo('detail')
     }
@@ -72,7 +77,7 @@ export default function Catalog({
                     <select name="" className="select" onChange={(e) => setFilterId(e.target.value)}>
                         {categoriesArr.map((category, index) => (
                             <option key={index}
-                                    value={category?.id || (category === 'Все категории' && '')}>{category?.name || category}</option>
+                                    value={category.id}>{category.name}</option>
                         ))}
                     </select>
 
@@ -87,7 +92,7 @@ export default function Catalog({
 
             <div className="catalog-list">
                 {filteredProducts
-                    .map((product) => (<ProductCard key={product.id} product={product} handleClick={handleClick}/>))}
+                    .map((product) => (<ProductCard key={product.id} product={product} handleClick={handleClick} categories={categoriesArr}/>))}
             </div>
         </div>
     )

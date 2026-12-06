@@ -1,26 +1,38 @@
-export default function ProductCard({product, handleClick}) {
+import type {Product} from "../../interfaces/products.ts";
+import type {Category} from "../../interfaces/categories.ts";
+
+export default function ProductCard({product, handleClick, categories}: {
+    product: Product,
+    handleClick: Function,
+    categories: Category[]
+}) {
+    if (categories === undefined) {
+        console.error("Категории undefined в product card");
+        return;
+    }
+    const productCategoryName = categories.find((category) => category.id === product.categoryId)?.name ?? '-'
 
     return (
-        <div className={`product-card ${product.count <= 3 && 'low-stock'}`} onClick={() => handleClick(product.id)}>
+        <div className={`product-card ${product.stock <= 3 && 'low-stock'}`} onClick={() => handleClick(product.id)}>
             <img src={`${product.image}` || './picture.png'} alt={product.name} className='product-thumb'/>
             <div>
                 <p className="product-title">{product.manufacturer_name} | {product.name}</p>
                 <div className='product-meta'>
-                    <span>{product.category_name}</span>
-                    <span>{product.count > 5 ? 'много': 'мало'}</span>
+                    <span>{productCategoryName}</span>
+                    <span>{product.stock > 5 ? 'много' : 'мало'}</span>
                     <span>{product.composition}</span>
                 </div>
             </div>
 
             {
-                product.discount ?
+                product.discountPercent ?
                     (
                         <div className='product-price-col'>
                             <span className='price-old'>
                                 {product.base_price}
                             </span>
                             <span className='price-current'>
-                                {+product.base_price * 0.75}
+                                {product.finalPrice}
                             </span>
                         </div>
                     )

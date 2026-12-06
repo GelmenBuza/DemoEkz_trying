@@ -1,5 +1,7 @@
+import * as React from "react";
+import type {LoginPage} from "../../interfaces/loginPage.ts";
 
-export default function Login({handleBack, handleLogin, loginInput, setLoginInput}) {
+export default function Login({handleBack, handleLogin, loginInput, setLoginInput}: LoginPage) {
 
     return (
         <div className="panel login-box">
@@ -27,7 +29,7 @@ export default function Login({handleBack, handleLogin, loginInput, setLoginInpu
                 <button
                     type="submit"
                     className="btn btn-primary"
-                    style={{ width: "100%", marginTop: 12 }}
+                    style={{width: "100%", marginTop: 12}}
                 >
                     Войти
                 </button>

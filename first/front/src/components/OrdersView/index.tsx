@@ -1,33 +1,45 @@
 import OrderView from "../OrderView";
 import {useState} from "react";
+import type {User} from "../../interfaces/users.ts";
+import type {Order} from "../../interfaces/orders.ts";
+import * as React from "react";
+import type {Product} from "../../interfaces/products.ts";
+import type {Variant} from "../../interfaces/variants.ts";
 
-export default function OrdersView({orders, setOrders, products, setProducts, userRole, users}) {
+export default function OrdersView({user, orders, setOrders, products, setProducts, users}: {
+    orders: Order[];
+    setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
+    products: Product[];
+    setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
+    users: User[];
+    user: User;
+}) {
     const [creatingOrderFlag, setCreatingOrderFlag] = useState(false);
 
-    const [selectedUser, setSelectedUser] = useState(null);
-    const [selectedProduct, setSelectedProduct] = useState(null);
-    const [selectedVariant, setSelectedVariant] = useState(null);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
     const [selectedCount, setSelectedCount] = useState(1);
 
-    const handleUserChange = (e) => {
+    const handleUserChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const user = users.find(u => u.id === +e.target.value) || null;
         setSelectedUser(user);
     };
 
-    const handleProductChange = (e) => {
+    const handleProductChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const product = products.find(p => p.id === +e.target.value) || null;
         setSelectedProduct(product);
         setSelectedVariant(null);
         setSelectedCount(1);
     };
 
-    const handleVariantChange = (e) => {
+    const handleVariantChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const variant = selectedProduct?.variants.find(v => v.id === +e.target.value) || null;
         setSelectedVariant(variant);
         setSelectedCount(1);
     };
 
-    const handleCreateOrder = (e) => {
+    const handleCreateOrder = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (!selectedUser || !selectedProduct || !selectedVariant || selectedCount < 1) {
@@ -40,17 +52,14 @@ export default function OrdersView({orders, setOrders, products, setProducts, us
 
         const newOrder = {
             id: nextOrderId,
-            user_id: selectedUser.id,
-            client_full_name: selectedUser.full_name,
-            order_date: new Date().toISOString().slice(0, 10),
+            userId: selectedUser.id,
+            createdAt: new Date().toISOString().slice(0, 10),
             items: [
                 {
                     id: Date.now(),
-                    variant_id: selectedVariant.id,
-                    product_id: selectedProduct.id,
-                    product_name: selectedProduct.name,
-                    manufacturer_name: selectedProduct.manufacturer_name,
-                    size: selectedVariant.size,
+                    orderId: nextOrderId,
+                    variantId: selectedVariant.id,
+                    productId: selectedProduct.id,
                     quantity: selectedCount,
                     unit_price: selectedProduct.base_price,
                 },
@@ -102,7 +111,7 @@ export default function OrdersView({orders, setOrders, products, setProducts, us
                                 <option value="-1">-- Выберите пользователя --</option>
                                 {users.map(user => (
                                     <option value={user.id} key={user.id}>
-                                        {user.full_name}
+                                        {user.fullName}
                                     </option>
                                 ))}
                             </select>
@@ -179,7 +188,8 @@ export default function OrdersView({orders, setOrders, products, setProducts, us
                         setOrders={setOrders}
                         products={products}
                         setProducts={setProducts}
-                        userRole={userRole}
+                        userRole={user.role_code}
+                        users={users}
                     />
                 ))}
             </div>

@@ -23,5 +23,3 @@ const discountHave = async (checkId) => {
 
 module.exports = {discountHave};
 
-// discountSet()
-
