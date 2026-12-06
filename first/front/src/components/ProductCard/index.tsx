@@ -14,7 +14,7 @@ export default function ProductCard({product, handleClick, categories}: {
 
     return (
         <div className={`product-card ${product.stock <= 3 && 'low-stock'}`} onClick={() => handleClick(product.id)}>
-            <img src={`${product.image}` || './picture.png'} alt={product.name} className='product-thumb'/>
+            <img src={product.image ? `${product.image}` : './picture.png'} alt={product.name} className='product-thumb'/>
             <div>
                 <p className="product-title">{product.manufacturer_name} | {product.name}</p>
                 <div className='product-meta'>

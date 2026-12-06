@@ -74,7 +74,7 @@ export default function ProductDetail({product, user, setDraftItems, categories}
                 <div className="product-price-col">
                     <span
                         className={product.discountPercent ? "price-old" : "price-current"}>{product.base_price}</span>
-                    {product.discountPercent && <span className="price-current">{product.finalPrice}</span>}
+                    {product.discountPercent > 0 && <span className="price-current">{product.finalPrice}</span>}
                 </div>
                 <div className="size-buttons">
                     {product.variants.map(variant => (

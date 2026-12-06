@@ -155,7 +155,7 @@ export default function OrderView({order, setOrders, products, setProducts, user
     }
 
     const getCurrentVariant = (id: number, productId: number): Variant | null => {
-        const product = getCurrentProduct(id);
+        const product = getCurrentProduct(productId);
         if (!product) return null;
 
         const variant = product.variants.find((v) => v.id === id);

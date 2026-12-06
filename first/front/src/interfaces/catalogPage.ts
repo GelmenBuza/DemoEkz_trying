@@ -11,6 +11,6 @@ export interface CatalogInterface {
     orders: Order[];
     categories: Category[] | undefined;
     user: User | null;
-    navigateTo: (nextScreen: string) => void;
+    navigateTo: (nextScreen: "catalog" | "detail" | "login" | "orders") => void;
     setSelectedProductId: React.Dispatch<React.SetStateAction<number | null>>;
 }

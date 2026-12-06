@@ -1,4 +1,4 @@
-import {catalogLogic} from "../../uttils/catalogLogic.ts";
+// import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import ProductDetail from '../../components/ProductDetail'
 import type {DetailInterface} from "../../interfaces/detailPage.ts";
 
@@ -6,7 +6,7 @@ export default function Detail({
                                    selectedProductId,
                                    handleBack,
                                    products,
-                                   orders,
+                                   // orders,
                                    user,
                                    setDraftItems,
                                    categories

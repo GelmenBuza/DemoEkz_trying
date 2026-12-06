@@ -2,7 +2,6 @@ import type {HeaderInterface} from "../../interfaces/headerEllement.ts";
 
 
 export default function Header({navigateTo, COMPANY_NAME, canManageOrders, user, handleLogout, setOpenDraftMenu}: HeaderInterface) {
-
     return (
         < header className="app-header">
             <div

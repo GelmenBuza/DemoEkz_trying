@@ -6,7 +6,7 @@ import type {CatalogInterface} from '../../interfaces/catalogPage.ts'
 export default function Catalog({
                                     initialDataset,
                                     products,
-                                    orders,
+                                    // orders,
                                     categories,
                                     user,
                                     navigateTo,
@@ -28,7 +28,7 @@ export default function Catalog({
         .filter((product) => {
             const flags = {filterFlag: true, searchFlag: true}
 
-            if (filterId && filterId !== 'Все категории') {
+            if (filterId && filterId !== '-1') {
                 flags.filterFlag = product.categoryId === parseInt(filterId);
             }
 

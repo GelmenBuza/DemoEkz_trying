@@ -56,7 +56,7 @@ export default function OrdersView({user, orders, setOrders, products, setProduc
             createdAt: new Date().toISOString().slice(0, 10),
             items: [
                 {
-                    id: Date.now(),
+                    id: Date.now() + nextOrderId,
                     orderId: nextOrderId,
                     variantId: selectedVariant.id,
                     productId: selectedProduct.id,

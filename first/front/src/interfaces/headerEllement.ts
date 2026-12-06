@@ -3,10 +3,10 @@ import * as React from "react";
 
 export interface HeaderInterface {
 
-    navigateTo: (nextScreen: string) => void;
+    navigateTo: (nextScreen: "catalog" | "detail" | "login" | "orders") => void;
     COMPANY_NAME: string;
     canManageOrders: boolean;
-    user: User;
+    user: User | null;
     handleLogout: () => void;
     setOpenDraftMenu: React.Dispatch<React.SetStateAction<boolean>>;
 

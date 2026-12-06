@@ -22,7 +22,7 @@ import type {InitialDataset} from "./interfaces/initialDataset.ts";
 const ACTIVE_VARIANT = "variantA";
 const STORAGE_KEY = `pr_de_state_${ACTIVE_VARIANT}`;
 
-const initialDataset : InitialDataset = rawMockData[ACTIVE_VARIANT];
+const initialDataset: InitialDataset = rawMockData[ACTIVE_VARIANT];
 const COMPANY_NAME = initialDataset.companyName;
 
 const PAGE_TITLES = {
@@ -65,8 +65,8 @@ export default function App() {
     const [openDraftMenu, setOpenDraftMenu] = useState(false)
 
     // Многоэкранная навигация: "catalog" | "detail" | "login" | "orders"
-    const [screen, setScreen] = useState("catalog");
-    const [prevScreen, setPrevScreen] = useState("catalog");
+    const [screen, setScreen] = useState<"catalog" | "detail" | "login" | "orders">("catalog");
+    const [prevScreen, setPrevScreen] = useState<"catalog" | "detail" | "login" | "orders">("catalog");
     const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
 
     // Фильтры каталога (доступны авторизованному пользователю)
@@ -95,7 +95,7 @@ export default function App() {
     }, [products, orders]);
 
     // Навигация между экранами с запоминанием предыдущего экрана для кнопки «Назад»
-    const navigateTo = (nextScreen: string) => {
+    const navigateTo = (nextScreen: "catalog" | "detail" | "login" | "orders") => {
         setPrevScreen(screen);
         setScreen(nextScreen);
     };
@@ -197,8 +197,16 @@ export default function App() {
                 );
                 if (!hasOrderedItems) return product;
 
+                const stock = product.stock - draftItems.map((item) => {
+                    if (item.productId === product.id) {
+                        return item.quantity;
+                    }
+                    return 0;
+                }).reduce((acc, item) => acc + item, 0)
+
                 return {
                     ...product,
+                    stock,
                     variants: product.variants.map((v) => {
                         const orderedItem = draftItems.find((item) => item.variantId === v.id);
                         if (!orderedItem) return v;
@@ -253,7 +261,7 @@ export default function App() {
                 )}
 
                 {/* Экран 3: Карточка просмотра товара */}
-                {screen === "detail" && (
+                {screen === "detail" && categories && (
                     <Detail selectedProductId={selectedProductId} handleBack={handleBack} products={products}
                             orders={orders} user={user} setDraftItems={setDraftItems} categories={categories}/>
                 )}
@@ -261,7 +269,7 @@ export default function App() {
                 {/* Экран 4: Управление заказами (Менеджер / Администратор) */}
                 {screen === "orders" && canManageOrders && (
                     <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders}
-                            products={products} setProducts={setProducts} userRole={user.role_code} users={users}/>
+                            products={products} setProducts={setProducts} users={users}/>
                 )}
             </main>
         </div>
