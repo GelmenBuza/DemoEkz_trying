@@ -1,20 +1,19 @@
 // import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import ProductDetail from '../../components/ProductDetail'
 import type {DetailInterface} from "../../interfaces/detailPage.ts";
+import {useEffect, useState} from "react";
+import type {Product} from "../../interfaces/products.ts";
+import productsApi from "../../services/productsApi.ts";
 
 export default function Detail({
                                    selectedProductId,
                                    handleBack,
-                                   products,
-                                   // orders,
                                    user,
                                    setDraftItems,
-                                   categories
+                                   setNotice,
                                }: DetailInterface) {
 
-    // const updatedProducts = catalogLogic(products, orders)
-
-    const selectedProduct = products.filter(product => product.id === selectedProductId)[0]
+    if (!selectedProductId) return;
 
     return (
         <div className="panel">
@@ -29,7 +28,7 @@ export default function Detail({
                 </button>
             </div>
             {/* TODO: подключите компонент ProductDetailView */}
-            <ProductDetail product={selectedProduct} user={user} setDraftItems={setDraftItems} categories={categories}/>
+            <ProductDetail selectedProductId={selectedProductId} user={user} setDraftItems={setDraftItems} setNotice={setNotice}/>
         </div>
     )
 }

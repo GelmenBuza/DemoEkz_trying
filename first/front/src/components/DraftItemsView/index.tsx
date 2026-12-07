@@ -1,5 +1,8 @@
 import type {DraftItem} from "../../interfaces/draftItems.ts";
 import * as React from "react";
+import {useEffect} from "react";
+import type {Product} from "../../interfaces/products.ts";
+import productsApi from "../../services/productsApi.ts";
 
 
 export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftMenu, handleConfirmOrder}: {
@@ -8,7 +11,26 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
     setOpenDraftMenu: React.Dispatch<React.SetStateAction<boolean>>;
     handleConfirmOrder: () => void;
 }) {
+    const [product, setProduct] = React.useState<Product | null>(null);
 
+    useEffect(() => {
+        const fetchProduct = async () => {
+            if (draftItems[0]) {
+                const {product} = await productsApi.getProductById(draftItems[0].productId);
+
+                setProduct(product);
+            }
+        }
+        fetchProduct();
+    }, []);
+
+    if (!product) {
+        return (
+            <div>
+                Загрузка...
+            </div>
+        );
+    }
 
     return (
         <div className="modal-bg">
@@ -23,9 +45,10 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
                         <>
                             <p>Наименование - количество</p>
                             {
+                                // TODO: Доделать, возможно надо делать роут для вариантов!!!
                                 draftItems.map((item, index) => (
                                     <div key={`draft-item-${index}`}>
-                                        <p>{item.productName} {item.variant} - {item.quantity}</p>
+                                        <p>{product.name} {item.variant} - {item.quantity}</p>
                                     </div>
                                 ))
                             }

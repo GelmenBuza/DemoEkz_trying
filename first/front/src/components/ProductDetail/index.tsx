@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {v4 as uuidv4} from 'uuid'
 import type {Product} from "../../interfaces/products.ts";
 import type {User} from "../../interfaces/users.ts";
@@ -6,15 +6,38 @@ import * as React from "react";
 import type {DraftItem} from "../../interfaces/draftItems.ts";
 import type {Variant} from "../../interfaces/variants.ts";
 import type {Category} from "../../interfaces/categories.ts";
+import productsApi from "../../services/productsApi.ts";
+import categoriesApi from "../../services/categoriesApi.ts";
+import type {Notice} from "../../interfaces/notice.ts";
 
-export default function ProductDetail({product, user, setDraftItems, categories}: {
-    product: Product,
+export default function ProductDetail({selectedProductId, user, setDraftItems, setNotice}: {
+    selectedProductId: number,
     user: User | null,
     setDraftItems: React.Dispatch<React.SetStateAction<DraftItem[]>>;
-    categories: Category[];
+    setNotice: React.Dispatch<React.SetStateAction<Notice | null>>;
 }) {
     const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
     const [quantity, setQuantity] = useState(1);
+    const [product, setProduct] = useState<Product | null>(null);
+    const [category, setCategory] = useState<Category | null>(null);
+
+    useEffect(() => {
+        const fetchProduct = async () => {
+            if (!selectedProductId) return;
+            const {product} = await productsApi.getProductById(selectedProductId);
+            const {category} = await categoriesApi.getCategoryById(product.categoryId);
+
+            setCategory(category);
+            setProduct(product);
+        }
+        fetchProduct();
+    }, []);
+
+    if (!product) return (
+        <div>
+            Загрузка
+        </div>
+    )
 
     const handleVariantSelect = (variant: Variant) => {
         setSelectedVariant(variant);
@@ -25,32 +48,48 @@ export default function ProductDetail({product, user, setDraftItems, categories}
         if (!selectedVariant) return;
 
         setDraftItems((prev) => {
-            const newArr = prev.map((item) => {
-                if (item.productId === product.id && item.variantId === selectedVariant.id) {
-                    return {
-                        ...item,
-                        quantity: item.quantity + quantity
-                    };
+                if (prev.length === 0) {
+                    return [{
+                        productId: product.id,
+                        items: [{
+                            variantId: selectedVariant.id,
+                            quantity: quantity,
+                        }]
+                    }];
                 }
-                return item;
-            });
 
-            if (newArr.length === prev.length) {
-                newArr.push({
-                    id: uuidv4(),
-                    variantId: selectedVariant.id,
-                    productId: product.id,
-                    productName: product.name,
-                    manufacturerName: product.manufacturer_name,
-                    variant: selectedVariant.size,
-                    quantity: quantity,
-                    unit_price: product.discountPercent ? product.finalPrice : product.base_price,
+                const existingProduct = prev[0]
+
+                if (existingProduct.productId !== product.id) {
+                    setNotice({
+                        type: 'error',
+                        title: "Заказ",
+                        message: 'Вы можете добавить в корзину только один продукт, но несколько его вариантов'
+                    })
+                    return prev;
+                }
+
+                return prev.map((item) => {
+                    const variantExists = item.items.some(v => v.variantId === selectedVariant.id);
+
+                    if (variantExists) {
+                        return {
+                            ...item,
+                            items: item.items.map(v => v.variantId === selectedVariant.id ? {
+                                ...v,
+                                quantity: v.quantity + quantity
+                            } : v)
+                        };
+                    } else {
+                        return {
+                            ...item,
+                            items: [...item.items, {variantId: selectedVariant.id, quantity: quantity}]
+                        }
+                    }
+
                 });
             }
-
-            return newArr;
-        });
-
+        )
         setSelectedVariant(null);
     };
 
@@ -59,7 +98,8 @@ export default function ProductDetail({product, user, setDraftItems, categories}
         setQuantity(value > 0 ? value : 1);
     };
 
-    const productCategoryName = categories.find((category) => category.id === product.categoryId)?.name ?? '-';
+    const productCategoryName = category?.name ?? '-';
+
 
     return (
         <div className="panel detail-grid">

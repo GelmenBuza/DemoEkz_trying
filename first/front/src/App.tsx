@@ -18,7 +18,7 @@ import type {DraftItem} from "./interfaces/draftItems.ts";
 import * as React from "react";
 import type {InitialDataset} from "./interfaces/initialDataset.ts";
 import authApi from "./services/authApi.ts";
-import productsApi from "./services/productsApi.ts";
+
 import loadUser from "./utils/loadUser.ts";
 
 // Выберите ваш вариант: "variantA" (обувь) или "variantB" (спортинвентарь)
@@ -58,8 +58,6 @@ export default function App() {
     // Основные данные приложения (синхронизируются с localStorage)
     const [products, setProducts] = useState<Product[] | null>(null);
     const [orders, setOrders] = useState<Order[]>(initialState.orders);
-    const users: User[] = initialDataset.users;
-    const categories = initialDataset.categories;
 
     // Текущий авторизованный пользователь (null = Гость)
     const [user, setUser] = useState<User | null>(loadUser);
@@ -273,11 +271,10 @@ export default function App() {
                              setSelectedProductId={setSelectedProductId}/>
                 )}
 
-                {/*/!* Экран 3: Карточка просмотра товара *!/*/}
-                {/*{screen === "detail" && categories && (*/}
-                {/*    <Detail selectedProductId={selectedProductId} handleBack={handleBack} products={products}*/}
-                {/*            orders={orders} user={user} setDraftItems={setDraftItems} categories={categories}/>*/}
-                {/*)}*/}
+                {/* Экран 3: Карточка просмотра товара */}
+                {screen === "detail" && (
+                    <Detail selectedProductId={selectedProductId} handleBack={handleBack} user={user} setDraftItems={setDraftItems} setNotice={setNotice}/>
+                )}
 
                 {/*/!* Экран 4: Управление заказами (Менеджер / Администратор) *!/*/}
                 {/*{screen === "orders" && canManageOrders && (*/}
