@@ -17,6 +17,8 @@ import type {Notice} from "./interfaces/notice.ts";
 import type {DraftItem} from "./interfaces/draftItems.ts";
 import * as React from "react";
 import type {InitialDataset} from "./interfaces/initialDataset.ts";
+import authApi from "./services/authApi.ts";
+import productsApi from "./services/productsApi.ts";
 
 // Выберите ваш вариант: "variantA" (обувь) или "variantB" (спортинвентарь)
 const ACTIVE_VARIANT = "variantA";
@@ -43,10 +45,26 @@ function loadInitialState() {
     }
 
     return {
-        products: initialDataset.products,
+        // products: initialDataset.products,
         orders: initialDataset.orders,
     };
 }
+
+function loadUser() {
+    try {
+        const saved = localStorage.getItem('currentUser');
+        console.log(saved);
+        if (saved) {
+            console.log('Load: ', JSON.parse(saved))
+            return JSON.parse(saved);
+        } else {
+            throw new Error('Not Found');
+        }
+    } catch {
+        return null
+    }
+}
+
 
 export default function App() {
     const [initialState] = useState(loadInitialState);
@@ -58,7 +76,7 @@ export default function App() {
     const categories = initialDataset.categories;
 
     // Текущий авторизованный пользователь (null = Гость)
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<User | null>(loadUser);
     const [loginInput, setLoginInput] = useState("");
 
     // Header
@@ -94,6 +112,21 @@ export default function App() {
         );
     }, [products, orders]);
 
+    useEffect(() => {
+        localStorage.setItem(
+            "currentUser",
+            JSON.stringify(user)
+        );
+    }, [user]);
+
+    useEffect(() => {
+        const loadProducts = async () => {
+            const {products} = await productsApi.getProducts();
+            setProducts(products)
+        }
+        loadProducts()
+    }, []);
+
     // Навигация между экранами с запоминанием предыдущего экрана для кнопки «Назад»
     const navigateTo = (nextScreen: "catalog" | "detail" | "login" | "orders") => {
         setPrevScreen(screen);
@@ -109,19 +142,21 @@ export default function App() {
     };
 
     // Авторизация только по логину (без пароля)
-    const handleLogin = (event: React.SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const cleanedLogin = loginInput.trim();
-        const foundUser = users.find((item) => item.login === cleanedLogin);
+    const [loginError, setLoginError] = useState<string | null>(null);
 
-        if (!foundUser) {
-            setNotice({
-                type: "error",
-                title: "Ошибка авторизации",
-                message: "Пользователь с таким логином не найден.",
-            });
-            return;
+    const handleLogin = async (event: React.SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setLoginError(null)
+
+        const cleanedLogin = loginInput.trim();
+        const res = await authApi.login(cleanedLogin)
+        if (res.status === 404) {
+            setLoginError('Пользователь не найден')
+            return
         }
+        console.log("login", res)
+
+        const foundUser = res.user;
 
         setUser(foundUser);
         setTargetClient(foundUser);
@@ -251,7 +286,7 @@ export default function App() {
                 {/* Экран 1: Авторизация */}
                 {screen === "login" && (
                     <Login handleBack={handleBack} handleLogin={handleLogin} loginInput={loginInput}
-                           setLoginInput={setLoginInput}/>
+                           setLoginInput={setLoginInput} loginError={loginError}/>
                 )}
 
                 {/* Экран 2: Главный каталог */}

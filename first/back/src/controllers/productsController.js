@@ -11,9 +11,11 @@ const getProducts = async (req, res) => {
         let order = []
 
         if (search && search.trim()) {
+            console.log('______________',search);
             where['name'] = {[Op.iLike]: `%${search.trim()}%`};
         }
         if (categoryId) {
+            console.log('______________',categoryId);
             where['categoryId'] = Number(categoryId);
         }
         if (sort && sort.trim()) {

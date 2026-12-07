@@ -5,5 +5,5 @@ export interface LoginPage {
     handleLogin: (event: React.SubmitEvent<HTMLFormElement>) => void,
     loginInput: string,
     setLoginInput: React.Dispatch<React.SetStateAction<string>>,
-
+    loginError: string | null,
 }

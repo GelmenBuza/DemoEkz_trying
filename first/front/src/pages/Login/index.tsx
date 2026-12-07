@@ -1,8 +1,8 @@
 import * as React from "react";
 import type {LoginPage} from "../../interfaces/loginPage.ts";
 
-export default function Login({handleBack, handleLogin, loginInput, setLoginInput}: LoginPage) {
-
+export default function Login({handleBack, handleLogin, loginInput, setLoginInput, loginError}: LoginPage) {
+    console.log(loginError);
     return (
         <div className="panel login-box">
             <div className="page-bar">
@@ -34,6 +34,11 @@ export default function Login({handleBack, handleLogin, loginInput, setLoginInpu
                     Войти
                 </button>
             </form>
+            {loginError && (
+                <div className="error">
+                    {loginError}
+                </div>
+            )}
         </div>
     )
 }

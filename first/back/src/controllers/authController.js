@@ -10,7 +10,10 @@ const login = async (req, res) => {
             attributes: ["id", "login", "fullName", "role_code", "role_name"]
         })
 
-        if (!user) res.status(404).json('User not found')
+        if (!user) {
+            res.status(404).json('User not found')
+            return;
+        }
 
         res.status(200).json({message: 'Login successful', user})
     } catch (err) {
