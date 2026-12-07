@@ -1,58 +1,61 @@
 import ProductCard from '../../components/ProductCard'
 // import {catalogLogic} from "../../uttils/catalogLogic.ts";
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import type {CatalogInterface} from '../../interfaces/catalogPage.ts'
+import productsApi from "../../services/productsApi.ts";
+import type {Product} from "../../interfaces/products.ts";
+import categoriesApi from "../../services/categoriesApi.ts";
+import type {Category} from "../../interfaces/categories.ts";
+import type {User} from "../../interfaces/users.ts";
+import loadUser from "../../utils/loadUser.ts";
 
 export default function Catalog({
                                     initialDataset,
-                                    products,
-                                    // orders,
-                                    categories,
-                                    user,
                                     navigateTo,
                                     setSelectedProductId
                                 }: CatalogInterface) {
     const [search, setSearch] = useState('')
-    const [filterId, setFilterId] = useState('')
-    const [sortType, setSortType] = useState('off')
+    const [categoryId, setCategoryId] = useState('')
+    const [sort, setSort] = useState('')
+    const [user, setUser] = useState<User | null>(loadUser);
 
-    // const updatedProducts = catalogLogic(products, orders)
 
-    if (categories === undefined) {
-        console.error("Категории undefined в каталоге!!!")
+    // const [isLoading, setIsLoading] = useState(true)
+
+    const [products, setProducts] = useState<Product[] | null>(null)
+    const [categories, setCategories] = useState<Category[] | null>(null)
+
+    useEffect(() => {
+        const fetchCategories = async () => {
+            const {categories} = await categoriesApi.getCategories();
+            setCategories(categories);
+        }
+        fetchCategories()
+    }, []);
+
+    useEffect(() => {
+
+        const timeoutId = setTimeout(async () => {
+            const fetchFilteredProducts = async () => {
+                const {products} = await productsApi.getProducts({search, categoryId, sort});
+                setProducts(products);
+            }
+            fetchFilteredProducts();
+        }, 300)
+        return () => {
+            clearTimeout(timeoutId);
+        }
+
+    }, [search, categoryId, sort]);
+
+    if (categories === null) {
         return;
     }
+    if (products === null) {
+        return;
+    }
+
     const categoriesArr = [{id: -1, name: 'Все категории'}, ...categories]
-
-    const filteredProducts = products
-        .filter((product) => {
-            const flags = {filterFlag: true, searchFlag: true}
-
-            if (filterId && filterId !== '-1') {
-                flags.filterFlag = product.categoryId === parseInt(filterId);
-            }
-
-            if (search) {
-                flags.searchFlag = product.name.toLowerCase().includes(search.toLowerCase())
-            }
-
-            return flags.filterFlag && flags.searchFlag;
-        }).sort((a, b) => {
-            if (sortType === 'off') return 0
-            const aPrice = a.discountPercent ? a.base_price * 0.75 : a.base_price
-            const bPrice = b.discountPercent ? b.base_price * 0.75 : b.base_price
-            if (aPrice > bPrice) {
-                return sortType === 'toTop' ?
-                    1
-                    :
-                    -1
-            } else {
-                return sortType === 'toTop' ?
-                    -1
-                    :
-                    1
-            }
-        });
 
 
     function handleClick(id: number) {
@@ -65,34 +68,31 @@ export default function Catalog({
             <div className="page-bar">
                 <h1>{initialDataset.catalogTitle}</h1>
             </div>
-
-            {/* TODO: добавьте панель поиска, фильтрации (с «Все категории») и сортировки для user !== null */}
-            {/* TODO: вычислите скидку 25% и остатки через src/utils/catalogLogic.js и отрендерите ProductCard */}
-
             {user !== null && (
                 <div className='filters-bar'>
                     <input className='input' onChange={(e) => setSearch(e.target.value)} value={search}
                            placeholder="Поиск по названию"/>
 
-                    <select name="" className="select" onChange={(e) => setFilterId(e.target.value)}>
+                    <select name="" className="select" onChange={(e) => setCategoryId(e.target.value)}>
                         {categoriesArr.map((category, index) => (
                             <option key={index}
                                     value={category.id}>{category.name}</option>
                         ))}
                     </select>
 
-                    <select name="" className="select" onChange={e => setSortType(e.target.value)}>
-                        <option value="off">Без сортировки</option>
-                        <option value="toLow">По убыванию</option>
-                        <option value="toTop">По возрастанию</option>
+                    <select name="" className="select" onChange={e => setSort(e.target.value)}>
+                        <option value="">Без сортировки</option>
+                        <option value="price_asc">По убыванию</option>
+                        <option value="price_desc">По возрастанию</option>
                     </select>
                 </div>
             )}
 
 
             <div className="catalog-list">
-                {filteredProducts
-                    .map((product) => (<ProductCard key={product.id} product={product} handleClick={handleClick} categories={categoriesArr}/>))}
+                {products
+                    .map((product) => (
+                        <ProductCard key={product.id} product={product} categories={categories} handleClick={handleClick}/>))}
             </div>
         </div>
     )

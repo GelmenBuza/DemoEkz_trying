@@ -22,7 +22,7 @@ const getProducts = async (req, res) => {
             if (sort === 'price_asc') {
                 order = [['base_price', 'ASC']];
             } else if (sort === 'price_desc') {
-                order = [['base_price', 'ASC']];
+                order = [['base_price', 'DESC']];
             }
         }
 

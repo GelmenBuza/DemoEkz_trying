@@ -19,6 +19,7 @@ import * as React from "react";
 import type {InitialDataset} from "./interfaces/initialDataset.ts";
 import authApi from "./services/authApi.ts";
 import productsApi from "./services/productsApi.ts";
+import loadUser from "./utils/loadUser.ts";
 
 // Выберите ваш вариант: "variantA" (обувь) или "variantB" (спортинвентарь)
 const ACTIVE_VARIANT = "variantA";
@@ -50,27 +51,12 @@ function loadInitialState() {
     };
 }
 
-function loadUser() {
-    try {
-        const saved = localStorage.getItem('currentUser');
-        console.log(saved);
-        if (saved) {
-            console.log('Load: ', JSON.parse(saved))
-            return JSON.parse(saved);
-        } else {
-            throw new Error('Not Found');
-        }
-    } catch {
-        return null
-    }
-}
-
 
 export default function App() {
     const [initialState] = useState(loadInitialState);
 
     // Основные данные приложения (синхронизируются с localStorage)
-    const [products, setProducts] = useState<Product[]>(initialState.products);
+    const [products, setProducts] = useState<Product[] | null>(null);
     const [orders, setOrders] = useState<Order[]>(initialState.orders);
     const users: User[] = initialDataset.users;
     const categories = initialDataset.categories;
@@ -118,14 +104,6 @@ export default function App() {
             JSON.stringify(user)
         );
     }, [user]);
-
-    useEffect(() => {
-        const loadProducts = async () => {
-            const {products} = await productsApi.getProducts();
-            setProducts(products)
-        }
-        loadProducts()
-    }, []);
 
     // Навигация между экранами с запоминанием предыдущего экрана для кнопки «Назад»
     const navigateTo = (nextScreen: "catalog" | "detail" | "login" | "orders") => {
@@ -291,22 +269,24 @@ export default function App() {
 
                 {/* Экран 2: Главный каталог */}
                 {screen === "catalog" && (
-                    <Catalog initialDataset={initialDataset} products={products} orders={orders} categories={categories}
-                             user={user} navigateTo={navigateTo} setSelectedProductId={setSelectedProductId}/>
+                    <Catalog initialDataset={initialDataset} navigateTo={navigateTo}
+                             setSelectedProductId={setSelectedProductId}/>
                 )}
 
-                {/* Экран 3: Карточка просмотра товара */}
-                {screen === "detail" && categories && (
-                    <Detail selectedProductId={selectedProductId} handleBack={handleBack} products={products}
-                            orders={orders} user={user} setDraftItems={setDraftItems} categories={categories}/>
-                )}
+                {/*/!* Экран 3: Карточка просмотра товара *!/*/}
+                {/*{screen === "detail" && categories && (*/}
+                {/*    <Detail selectedProductId={selectedProductId} handleBack={handleBack} products={products}*/}
+                {/*            orders={orders} user={user} setDraftItems={setDraftItems} categories={categories}/>*/}
+                {/*)}*/}
 
-                {/* Экран 4: Управление заказами (Менеджер / Администратор) */}
-                {screen === "orders" && canManageOrders && (
-                    <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders}
-                            products={products} setProducts={setProducts} users={users}/>
-                )}
+                {/*/!* Экран 4: Управление заказами (Менеджер / Администратор) *!/*/}
+                {/*{screen === "orders" && canManageOrders && (*/}
+                {/*    <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders}*/}
+                {/*            products={products} setProducts={setProducts} users={users}/>*/}
+                {/*)}*/}
             </main>
+
+
         </div>
     );
 }
