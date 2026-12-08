@@ -5,13 +5,18 @@ import type {Product} from "../../interfaces/products.ts";
 import productsApi from "../../services/productsApi.ts";
 import type {Variant} from "../../interfaces/variants.ts";
 import variantsApi from "../../services/variantsApi.ts";
+import type {User} from "../../interfaces/users.ts";
+import type {Notice} from "../../interfaces/notice.ts";
+import ordersApi from "../../services/ordersApi.ts";
 
 
-export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftMenu, handleConfirmOrder}: {
+export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftMenu, user, setNotice, setScreen}: {
     draftItems: DraftItem[];
     setDraftItems: React.Dispatch<React.SetStateAction<DraftItem[]>>;
     setOpenDraftMenu: React.Dispatch<React.SetStateAction<boolean>>;
-    handleConfirmOrder: () => void;
+    user: User;
+    setNotice: React.Dispatch<React.SetStateAction<Notice | null>>;
+    setScreen: React.Dispatch<React.SetStateAction<"catalog" | "detail" | "login" | "orders">>;
 }) {
     const [product, setProduct] = React.useState<Product | null>(null);
     const [variants, setVariants] = React.useState<Variant[] | null>(null);
@@ -28,6 +33,40 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
         }
         fetchData();
     }, []);
+
+    const handleConfirmOrder = async () => {
+
+        if (!user || draftItems.length === 0) {
+            return;
+        }
+
+        console.log(draftItems);
+
+        for (const item of draftItems[0].items) {
+
+            const variant = product?.variants.find((v) => v.id === item.id);
+
+            if (!variant || variant.quantity < item.quantity) {
+                setNotice({
+                    type: "error",
+                    title: "Много товара",
+                    message: `В заказе размера ${variant?.size} больше чем в наличии, очистите корзину и выберите заново`,
+                });
+                return;
+            }
+        }
+
+        const {order} = await ordersApi.createOrder(user.id, draftItems[0].productId, draftItems[0].items);
+
+
+        setDraftItems([]);
+        setScreen("catalog");
+        setNotice({
+            type: "info",
+            title: "Заказ оформлен",
+            message: `Заказ №${order.id} успешно сохранён.`,
+        });
+    };
 
     if (!product && draftItems[0]) {
         return (
@@ -55,7 +94,7 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
                                         <p>{product?.name}</p>
                                         {item.items.map((i, index) => {
                                             if (variants) {
-                                                const v = variants.find(v => v.id === i.variantId)
+                                                const v = variants.find(v => v.id === i.id)
                                                 return (
                                                     <p>Вариант №{index + 1} - размер {v?.size ?? '-'} -
                                                         количество {i.quantity ?? '-'}</p>

@@ -1,7 +1,7 @@
 import type {HeaderInterface} from "../../interfaces/headerEllement.ts";
 
 
-export default function Header({navigateTo, COMPANY_NAME, canManageOrders, user, handleLogout, setOpenDraftMenu}: HeaderInterface) {
+export default function Header({navigateTo, COMPANY_NAME, user, handleLogout, setOpenDraftMenu}: HeaderInterface) {
     return (
         < header className="app-header">
             <div
@@ -19,7 +19,7 @@ export default function Header({navigateTo, COMPANY_NAME, canManageOrders, user,
             </div>
 
             <div className="header-actions">
-                {canManageOrders && (
+                {user && (
                     <button
                         type="button"
                         className="btn"

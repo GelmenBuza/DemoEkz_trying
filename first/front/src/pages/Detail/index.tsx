@@ -1,9 +1,6 @@
 // import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import ProductDetail from '../../components/ProductDetail'
 import type {DetailInterface} from "../../interfaces/detailPage.ts";
-import {useEffect, useState} from "react";
-import type {Product} from "../../interfaces/products.ts";
-import productsApi from "../../services/productsApi.ts";
 
 export default function Detail({
                                    selectedProductId,

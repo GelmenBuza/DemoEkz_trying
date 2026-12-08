@@ -102,6 +102,10 @@ const createOrder = async (req, res) => {
             if (flag) {
                 return;
             }
+            if (totalCount === 0) {
+                res.status(404).json({message: 'В заказе нет вариантов'});
+                return;
+            }
             const unit_price = product.base_price - (product.base_price * discount)
             const totalPrice = totalCount * unit_price;
 
@@ -158,6 +162,110 @@ const createOrder = async (req, res) => {
     }
 }
 
+const cancelOrder = async (req, res) => {
+    try {
+        const userId = req?.headers['x-user-id'] || undefined;
+        if (!userId) {
+            res.status(401).json({message: 'Not authorized'});
+            return;
+        }
+        const user = await User.findByPk(userId);
+        if (!user) {
+            res.status(401).json({message: 'Not authorized'});
+            return;
+        }
+        const orderId = Number(req.params.id)
+        if (!orderId) {
+            res.status(404).json({message: 'orderId not found'});
+            return;
+        }
+
+        const order = await Order.findByPk(orderId);
+        if (!order) {
+            res.status(404).json({message: 'Order not found'});
+            return;
+        }
+
+        if (user.id !== order.userId) {
+            if ((user.role_code !== 'manager' && user.role_code !== 'admin')) {
+                res.status(403).json({message: 'Forbidden'});
+                return;
+            }
+            res.status(403).json({message: 'Forbidden'});
+            return;
+        }
+
+        if (order.status === 'cancelled') {
+            res.status(403).json({message: 'Отмененный заказ изменить нельзя'});
+            return;
+        }
+
+        const t = await sequelize.transaction();
+
+        try {
+            await Order.update({status: 'cancelled'}, {
+                where: {id: orderId}, transaction: t
+            })
+
+            const itemsInOrder = await OrderItem.findAll({
+                where: {orderId}, attributes: ['quantity', 'variantId', 'productId'], transaction: t,
+            });
+
+            for (const item of itemsInOrder) {
+                const variant = await Variant.findByPk(item.variantId, {attributes: ['quantity'], transaction: t});
+                const product = await Product.findByPk(item.productId, {attributes: ['stock'], transaction: t});
+
+                if (!variant) {
+                    res.status(404).json({message: 'Variant not found'});
+                    return;
+                }
+
+                if (!product) {
+                    res.status(404).json({message: 'Product not found'});
+                    return;
+                }
+
+
+                await Variant.update({
+                    quantity: variant.quantity + item.quantity
+                }, {
+                    where: {
+                        id: item.variantId, productId: item.productId,
+                    }, transaction: t,
+                })
+
+                await Product.update({
+                    stock: product.stock + item.quantity
+                }, {
+                    where: {id: item.productId}, transaction: t
+                })
+            }
+
+
+            const updatedOrder = await Order.findByPk(orderId, {
+                attributes: {exclude: ['createdAt', 'updatedAt']},
+                include: {model: OrderItem, as: 'items', attributes: {exclude: ['createdAt', 'updatedAt']}},
+                transaction: t,
+            });
+            await t.commit()
+
+            res.status(200).json({message: 'Success', order: updatedOrder});
+            return;
+
+        } catch (err) {
+            await t.rollback();
+            console.error(err);
+            res.status(404).json({message: 'Ошибка при отмене заказа'});
+            return;
+        }
+
+    } catch (err) {
+        res.status(500).json({message: 'Internal server error'});
+        console.error(err);
+    }
+
+}
+
 const updateOrder = async (req, res) => {
     try {
         const userId = req?.headers['x-user-id'] || undefined;
@@ -204,176 +312,116 @@ const updateOrder = async (req, res) => {
 
         console.log(updatedOrder)
 
-        if (updatedOrder?.status === 'cancelled') {
-            const t = await sequelize.transaction();
+        const t = await sequelize.transaction();
+        try {
+            const status = updatedOrder.status || order.status;
+            const updatedItems = updatedOrder.items || [];
 
-            try {
-                const test = await Order.update({status: 'cancelled'}, {
-                    where: {id: orderId}, transaction: t
-                })
+            await Order.update({status}, {where: {id: orderId}, transaction: t})
 
-                const itemsInOrder = await OrderItem.findAll({
-                    where: {orderId}, attributes: ['quantity', 'variantId', 'productId'], transaction: t,
-                });
-
-                for (const item of itemsInOrder) {
-                    const variant = await Variant.findByPk(item.variantId, {attributes: ['quantity'], transaction: t});
-                    const product = await Product.findByPk(item.productId, {attributes: ['stock'], transaction: t});
-
-                    if (!variant) {
-                        res.status(404).json({message: 'Variant not found'});
-                        return;
-                    }
-
-                    if (!product) {
-                        res.status(404).json({message: 'Product not found'});
-                        return;
-                    }
-
-
-                    await Variant.update({
-                        quantity: variant.quantity + item.quantity
-                    }, {
-                        where: {
-                            id: item.variantId, productId: item.productId,
-                        }, transaction: t,
-                    })
-
-                    await Product.update({
-                        stock: product.stock + item.quantity
-                    }, {
-                        where: {id: item.productId}, transaction: t
-                    })
-                }
-
-
-                const updatedOrder = await Order.findByPk(orderId, {
-                    attributes: {exclude: ['createdAt', 'updatedAt']},
-                    include: {model: OrderItem, as: 'items', attributes: {exclude: ['createdAt', 'updatedAt']}},
-                    transaction: t,
-                });
-                await t.commit()
-
-                res.status(200).json({message: 'Success', order: updatedOrder});
-                return;
-
-            } catch (err) {
-                await t.rollback();
-                console.error(err);
-                res.status(404).json({message: 'Ошибка при отмене заказа'});
-                return;
-            }
-        } else {
-            const t = await sequelize.transaction();
-            try {
-                const status = updatedOrder.status || order.status;
-                const updatedItems = updatedOrder.items || [];
-
-                await Order.update({status}, {where: {id: orderId}, transaction: t})
-
-                if (!updatedItems || updatedItems.length === 0) {
-                    const finalOrder = await Order.findByPk(orderId, {
-                        include: {
-                            model: OrderItem,
-                            as: 'items',
-                            attributes: {exclude: ['createdAt', 'updatedAt']}
-                        },
-                        transaction: t
-                    });
-
-                    await t.commit()
-
-                    res.status(200).json({message: 'Success', order: finalOrder});
-                    return;
-                }
-                let totalPrice = 0;
-                let totalCount = 0;
-                for (const item of updatedItems) {
-                    const orderItemQuantity = await OrderItem.findOne({
-                        where: {variantId: item.id, orderId},
-                        attributes: ['quantity'],
-                        transaction: t
-                    });
-                    const deltaQuantity = item.quantity - orderItemQuantity.quantity;
-
-                    const {productId} = await Variant.findByPk(item.id, {attributes: ['productId'], transaction: t});
-
-                    const variantQuantity = await Variant.findByPk(item.id, {
-                        attributes: ['quantity'],
-                        transaction: t
-                    });
-                    if (deltaQuantity > 0) {
-                        if (variantQuantity.quantity - deltaQuantity < 0) {
-                            await t.rollback();
-                            res.status(404).json({message: 'На складе недостаточно товара'});
-                            return;
-                        }
-                    }
-
-                    await OrderItem.update(
-                        {quantity: item.quantity},
-                        {
-                            where: {variantId: item.id, orderId},
-                            transaction: t
-                        },
-                    )
-
-                    const {unit_price} = await OrderItem.findOne({
-                        where: {variantId: item.id, orderId},
-                        transaction: t,
-                        attributes: ['unit_price'],
-                    })
-
-                    totalPrice += unit_price * item.quantity;
-                    totalCount += item.quantity;
-
-                    await Variant.update(
-                        {quantity: variantQuantity.quantity - deltaQuantity},
-                        {
-                            where: {id: item.id},
-                            transaction: t
-                        }
-                    )
-
-                    const {stock} = await Product.findOne({
-                        where: {id: productId},
-                        attributes: ['stock'],
-                        transaction: t
-                    });
-
-                    await Product.update(
-                        {stock: stock - deltaQuantity},
-                        {where: {id: productId}, transaction: t}
-                    )
-                }
-
-                await Order.update(
-                    {totalPrice, totalCount},
-                    {
-                        where: {id: orderId},
-                        transaction: t
-                    }
-                )
-
+            if (!updatedItems || updatedItems.length === 0) {
                 const finalOrder = await Order.findByPk(orderId, {
                     include: {
                         model: OrderItem,
                         as: 'items',
                         attributes: {exclude: ['createdAt', 'updatedAt']}
-                    }, attributes: {exclude: ['createdAt', 'updatedAt']},
+                    },
                     transaction: t
-                },);
+                });
 
                 await t.commit()
+
                 res.status(200).json({message: 'Success', order: finalOrder});
                 return;
-
-            } catch (err) {
-                await t.rollback();
-
-                console.error(err);
-                res.status(404).json({message: 'Ошибка при обновлении заказа'})
             }
+            let totalPrice = 0;
+            let totalCount = 0;
+            for (const item of updatedItems) {
+                console.log('----------------------------', item, orderId)
+                const orderItemQuantity = await OrderItem.findOne({
+                    where: {variantId: item.variantId, orderId},
+                    attributes: ['quantity'],
+                    transaction: t
+                });
+                const deltaQuantity = item.quantity - orderItemQuantity.quantity;
+
+                const {productId} = await Variant.findByPk(item.variantId, {attributes: ['productId'], transaction: t});
+
+                const variantQuantity = await Variant.findByPk(item.variantId, {
+                    attributes: ['quantity'],
+                    transaction: t
+                });
+                if (deltaQuantity > 0) {
+                    if (variantQuantity.quantity - deltaQuantity < 0) {
+                        await t.rollback();
+                        res.status(404).json({message: 'На складе недостаточно товара'});
+                        return;
+                    }
+                }
+
+                await OrderItem.update(
+                    {quantity: item.quantity},
+                    {
+                        where: {variantId: item.variantId, orderId},
+                        transaction: t
+                    },
+                )
+
+                const {unit_price} = await OrderItem.findOne({
+                    where: {variantId: item.variantId, orderId},
+                    transaction: t,
+                    attributes: ['unit_price'],
+                })
+
+                totalPrice += unit_price * item.quantity;
+                totalCount += item.quantity;
+
+                await Variant.update(
+                    {quantity: variantQuantity.quantity - deltaQuantity},
+                    {
+                        where: {id: item.variantId},
+                        transaction: t
+                    }
+                )
+
+                const {stock} = await Product.findOne({
+                    where: {id: productId},
+                    attributes: ['stock'],
+                    transaction: t
+                });
+
+                await Product.update(
+                    {stock: stock - deltaQuantity},
+                    {where: {id: productId}, transaction: t}
+                )
+            }
+
+            await Order.update(
+                {totalPrice, totalCount},
+                {
+                    where: {id: orderId},
+                    transaction: t
+                }
+            )
+
+            const finalOrder = await Order.findByPk(orderId, {
+                include: {
+                    model: OrderItem,
+                    as: 'items',
+                    attributes: {exclude: ['createdAt', 'updatedAt']}
+                }, attributes: {exclude: ['createdAt', 'updatedAt']},
+                transaction: t
+            },);
+
+            await t.commit()
+            res.status(200).json({message: 'Success', order: finalOrder});
+            return;
+
+        } catch (err) {
+            await t.rollback();
+
+            console.error(err);
+            res.status(404).json({message: 'Ошибка при обновлении заказа'})
         }
     } catch (err) {
         res.status(500).json({message: 'Internal server error'});
@@ -464,4 +512,4 @@ const deleteOrder = async (req, res) => {
     }
 }
 
-module.exports = {getOrders, createOrder, updateOrder, deleteOrder}
+module.exports = {getOrders, createOrder, updateOrder, deleteOrder, cancelOrder}

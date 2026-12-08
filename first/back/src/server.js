@@ -7,6 +7,7 @@ const categoryRoutes = require("./routes/categoryRoutes");
 const orderRoutes = require("./routes/ordersRoutes");
 const productsRoutes = require("./routes/productsRoutes");
 const variantsRoutes = require("./routes/variantsRoutes");
+const userRoutes = require("./routes/userRoutes");
 
 const app = express()
 
@@ -23,6 +24,7 @@ app.use('/api/categories', categoryRoutes)
 app.use('/api/products', productsRoutes)
 app.use('/api/orders', orderRoutes)
 app.use('/api/variants', variantsRoutes)
+app.use('/api/users', userRoutes)
 
 const startServer = async () => {
     try {

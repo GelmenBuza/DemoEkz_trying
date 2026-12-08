@@ -160,8 +160,8 @@ async function seed() {
             {
                 id: 1002,
                 orderId: 1,
-                variantId: 501,
-                productId: 5,
+                variantId: 401,
+                productId: 4,
                 quantity: 1,
                 unit_price: 4600,
             },

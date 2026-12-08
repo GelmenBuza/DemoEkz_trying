@@ -1,7 +1,7 @@
 import OrdersView from '../../components/OrdersView'
 import type {OrdersInterface} from "../../interfaces/ordersPage.ts";
 
-export default function Orders({user, handleBack, orders, setOrders, products, setProducts, users}: OrdersInterface) {
+export default function Orders({user, handleBack}: OrdersInterface) {
 
     return (
         <div className="panel">
@@ -16,7 +16,7 @@ export default function Orders({user, handleBack, orders, setOrders, products, s
                 </button>
             </div>
             {/* TODO: подключите компонент OrdersView */}
-            <OrdersView user={user} orders={orders} setOrders={setOrders} products={products} setProducts={setProducts} users={users}/>
+            <OrdersView user={user}/>
         </div>
     )
 }

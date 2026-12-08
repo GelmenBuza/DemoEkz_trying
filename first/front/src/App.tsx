@@ -10,8 +10,6 @@ import Detail from './pages/Detail'
 import Orders from './pages/Orders'
 import DraftItemsView from "./components/DraftItemsView";
 
-import type {Product} from "./interfaces/products.ts";
-import type {Order} from "./interfaces/orders.ts";
 import type {User} from "./interfaces/users.ts";
 import type {Notice} from "./interfaces/notice.ts";
 import type {DraftItem} from "./interfaces/draftItems.ts";
@@ -35,29 +33,8 @@ const PAGE_TITLES = {
     orders: `${COMPANY_NAME} — Управление заказами`,
 };
 
-function loadInitialState() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            return JSON.parse(saved);
-        }
-    } catch {
-        // Если данные в localStorage повреждены — используем стартовый mockData.json
-    }
-
-    return {
-        // products: initialDataset.products,
-        orders: initialDataset.orders,
-    };
-}
-
 
 export default function App() {
-    const [initialState] = useState(loadInitialState);
-
-    // Основные данные приложения (синхронизируются с localStorage)
-    const [products, setProducts] = useState<Product[] | null>(null);
-    const [orders, setOrders] = useState<Order[]>(initialState.orders);
 
     // Текущий авторизованный пользователь (null = Гость)
     const [user, setUser] = useState<User | null>(loadUser);
@@ -71,14 +48,8 @@ export default function App() {
     const [prevScreen, setPrevScreen] = useState<"catalog" | "detail" | "login" | "orders">("catalog");
     const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
 
-    // Фильтры каталога (доступны авторизованному пользователю)
-    const [search, setSearch] = useState("");
-    const [categoryId, setCategoryId] = useState("all");
-    const [sortBy, setSortBy] = useState("");
-
     // Черновик текущего заказа и клиент, на которого он оформляется
     const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
-    const [targetClient, setTargetClient] = useState<User | null>(null);
 
     // Единое уведомление (type: "info" | "warning" | "error")
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -88,14 +59,7 @@ export default function App() {
         document.title = PAGE_TITLES[screen] || COMPANY_NAME;
     }, [screen]);
 
-    // 2. Сохранение товаров и заказов в localStorage при любых изменениях
-    useEffect(() => {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({products, orders})
-        );
-    }, [products, orders]);
-
+    // 2. Сохранение пользователя в localStorage при любых изменениях
     useEffect(() => {
         localStorage.setItem(
             "currentUser",
@@ -135,7 +99,6 @@ export default function App() {
         const foundUser = res.user;
 
         setUser(foundUser);
-        setTargetClient(foundUser);
         setLoginInput("");
         setScreen("catalog");
         setNotice({
@@ -148,115 +111,16 @@ export default function App() {
     // Выход из аккаунта и сброс фильтров
     const handleLogout = () => {
         setUser(null);
-        setTargetClient(null);
         setDraftItems([]);
-        setSearch("");
-        setCategoryId("all");
-        setSortBy("");
         setScreen("catalog");
     };
-
-    // Подтверждение заказа (допишите списание остатков в массиве products)
-    const handleConfirmOrder = () => {
-
-        const orderOwner = targetClient || user;
-        if (!orderOwner || draftItems.length === 0) {
-            return;
-        }
-
-        for (const item of draftItems) {
-            if (!products) return;
-            const product = products.find((p) => p.id === item.productId);
-
-            if (!product) return;
-
-            const variant = product?.variants.find((v) => v.id === item.variantId);
-
-            if (!variant || variant.quantity < item.quantity) {
-                setNotice({
-                    type: "error",
-                    title: "Много товара",
-                    message: `В заказе товара ${item.productName} больше чем в наличии, очистите корзину и выберите заново`,
-                });
-                return;
-            }
-        }
-
-        const nextOrderId =
-            orders.length > 0
-                ? Math.max(...orders.map((order) => order.id)) + 1
-                : 1;
-
-        const newOrder: Order = {
-            id: nextOrderId,
-            userId: orderOwner.id,
-            createdAt: new Date().toISOString().slice(0, 10),
-            items: draftItems.map((item, index) => ({
-                id: Date.now() + index,
-                orderId: nextOrderId,
-                variantId: item.variantId,
-                productId: item.productId,
-                quantity: item.quantity,
-                unit_price: item.unit_price,
-            })),
-        };
-
-        // TODO: обновите состояние products через setProducts(...),
-        // уменьшив quantity у каждого заказанного варианта (variant_id)
-        // на заказанное количество, чтобы остатки в каталоге пересчитались.
-
-        setProducts((prev) =>
-            prev.map((product) => {
-                const hasOrderedItems = draftItems.some(
-                    (item) => item.productId === product.id
-                );
-                if (!hasOrderedItems) return product;
-
-                const stock = product.stock - draftItems.map((item) => {
-                    if (item.productId === product.id) {
-                        return item.quantity;
-                    }
-                    return 0;
-                }).reduce((acc, item) => acc + item, 0)
-
-                return {
-                    ...product,
-                    stock,
-                    variants: product.variants.map((v) => {
-                        const orderedItem = draftItems.find((item) => item.variantId === v.id);
-                        if (!orderedItem) return v;
-
-                        return {
-                            ...v,
-                            quantity: v.quantity - orderedItem.quantity,
-                        };
-                    }),
-                };
-            })
-        );
-
-        setOrders((prev) => [newOrder, ...prev]);
-        setDraftItems([]);
-        setTargetClient(user);
-        setScreen("catalog");
-        setNotice({
-            type: "info",
-            title: "Заказ оформлен",
-            message: `Заказ №${newOrder.id} успешно сохранён.`,
-        });
-    };
-
-    const canManageOrders =
-        user !== null &&
-        (user.role_code === "manager" || user.role_code === "admin");
 
     return (
         <div>
-            <Header navigateTo={navigateTo} COMPANY_NAME={COMPANY_NAME} canManageOrders={canManageOrders} user={user}
+            <Header navigateTo={navigateTo} COMPANY_NAME={COMPANY_NAME} user={user}
                     handleLogout={handleLogout} setOpenDraftMenu={setOpenDraftMenu}/>
-            {openDraftMenu && <DraftItemsView draftItems={draftItems} setDraftItems={setDraftItems}
-                                              setOpenDraftMenu={setOpenDraftMenu}
-                                              handleConfirmOrder={handleConfirmOrder}/>}
+            {openDraftMenu && user && <DraftItemsView draftItems={draftItems} setDraftItems={setDraftItems}
+                                              setOpenDraftMenu={setOpenDraftMenu} user={user} setNotice={setNotice} setScreen={setScreen}/>}
             <main className="container">
                 {/* TODO: подключите компонент NoticeBanner для показа notice */}
                 {notice && (
@@ -277,14 +141,14 @@ export default function App() {
 
                 {/* Экран 3: Карточка просмотра товара */}
                 {screen === "detail" && (
-                    <Detail selectedProductId={selectedProductId} handleBack={handleBack} user={user} setDraftItems={setDraftItems} setNotice={setNotice}/>
+                    <Detail selectedProductId={selectedProductId} handleBack={handleBack} user={user}
+                            setDraftItems={setDraftItems} setNotice={setNotice}/>
                 )}
 
                 {/*/!* Экран 4: Управление заказами (Менеджер / Администратор) *!/*/}
-                {/*{screen === "orders" && canManageOrders && (*/}
-                {/*    <Orders user={user} handleBack={handleBack} orders={orders} setOrders={setOrders}*/}
-                {/*            products={products} setProducts={setProducts} users={users}/>*/}
-                {/*)}*/}
+                {screen === "orders" && user && (
+                    <Orders user={user} handleBack={handleBack}/>
+                )}
             </main>
 
 

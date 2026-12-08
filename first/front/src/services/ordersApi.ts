@@ -26,7 +26,7 @@ const ordersApi = {
         }
     },
 
-    createOrder: async (userId: number, productId: number, variants: Variant[]) => {
+    createOrder: async (userId: number, productId: number, variants: { id: number, quantity: number }[]) => {
         try {
             const res = await fetch(`${BASE_URL}/orders`, {
                 method: 'POST',
@@ -52,25 +52,30 @@ const ordersApi = {
         }
     },
 
-    updateOrder: async (orderId: number, data: { status: string, items: { id: number, quantity: number } }) => {
+    updateOrder: async (userId: number, orderId: number, data: { status: string, items: { id: number, quantity: number }[] }) => {
         try {
             const res = await fetch(`${BASE_URL}/orders/${orderId}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-user-id': `${orderId}`,
+                    'x-user-id': `${userId}`,
                 },
-                body: JSON.stringify({data})
+                body: JSON.stringify({updatedOrder: data})
             })
+            if (!res.ok) {
+                console.log('Orders updated failed');
+                return res;
+            }
+            return await res.json();
         } catch (error) {
             console.error("Error in updateOrder: ", error);
             throw error;
         }
     },
 
-    deleteOrder: async (userId: number) => {
+    deleteOrder: async (userId: number, orderId: number) => {
         try {
-            const res = await fetch(`${BASE_URL}/orders`, {
+            const res = await fetch(`${BASE_URL}/orders/${orderId}`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
@@ -88,6 +93,26 @@ const ordersApi = {
             throw err;
         }
     },
+
+    cancelOrder: async (userId: number, orderId: number) => {
+        try {
+            const res = await fetch(`${BASE_URL}/orders/cancel/${orderId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-user-id': `${userId}`,
+                }
+            })
+            if (!res.ok) {
+                console.log('Order cancelled error');
+                return res;
+            }
+            return res.json();
+        } catch (error) {
+            console.error("Error in cancelOrder: ", error);
+            throw error;
+        }
+    }
 }
 
 export default ordersApi;

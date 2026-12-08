@@ -6,8 +6,4 @@ import type {Category} from "./categories.ts";
 export interface InitialDataset {
     companyName: string;
     catalogTitle: string;
-    users: User[];
-    products?: Product[];
-    orders?: Order[];
-    categories?: Category[];
 }

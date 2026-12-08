@@ -51,7 +51,7 @@ export default function ProductDetail({selectedProductId, user, setDraftItems, s
                     return [{
                         productId: product.id,
                         items: [{
-                            variantId: selectedVariant.id,
+                            id: selectedVariant.id,
                             quantity: quantity,
                         }]
                     }];
@@ -69,12 +69,12 @@ export default function ProductDetail({selectedProductId, user, setDraftItems, s
                 }
 
                 return prev.map((item) => {
-                    const variantExists = item.items.some(v => v.variantId === selectedVariant.id);
+                    const variantExists = item.items.some(v => v.id === selectedVariant.id);
 
                     if (variantExists) {
                         return {
                             ...item,
-                            items: item.items.map(v => v.variantId === selectedVariant.id ? {
+                            items: item.items.map(v => v.id === selectedVariant.id ? {
                                 ...v,
                                 quantity: v.quantity + quantity
                             } : v)
@@ -82,7 +82,7 @@ export default function ProductDetail({selectedProductId, user, setDraftItems, s
                     } else {
                         return {
                             ...item,
-                            items: [...item.items, {variantId: selectedVariant.id, quantity: quantity}]
+                            items: [...item.items, {id: selectedVariant.id, quantity: quantity}]
                         }
                     }
 
