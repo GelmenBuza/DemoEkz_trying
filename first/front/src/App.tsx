@@ -165,7 +165,11 @@ export default function App() {
         }
 
         for (const item of draftItems) {
+            if (!products) return;
             const product = products.find((p) => p.id === item.productId);
+
+            if (!product) return;
+
             const variant = product?.variants.find((v) => v.id === item.variantId);
 
             if (!variant || variant.quantity < item.quantity) {

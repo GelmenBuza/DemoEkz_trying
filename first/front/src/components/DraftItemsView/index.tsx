@@ -3,6 +3,8 @@ import * as React from "react";
 import {useEffect} from "react";
 import type {Product} from "../../interfaces/products.ts";
 import productsApi from "../../services/productsApi.ts";
+import type {Variant} from "../../interfaces/variants.ts";
+import variantsApi from "../../services/variantsApi.ts";
 
 
 export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftMenu, handleConfirmOrder}: {
@@ -12,19 +14,22 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
     handleConfirmOrder: () => void;
 }) {
     const [product, setProduct] = React.useState<Product | null>(null);
+    const [variants, setVariants] = React.useState<Variant[] | null>(null);
 
     useEffect(() => {
-        const fetchProduct = async () => {
+        const fetchData = async () => {
             if (draftItems[0]) {
                 const {product} = await productsApi.getProductById(draftItems[0].productId);
+                const {variants} = await variantsApi.getAllVariants();
 
+                setVariants(variants);
                 setProduct(product);
             }
         }
-        fetchProduct();
+        fetchData();
     }, []);
 
-    if (!product) {
+    if (!product && draftItems[0]) {
         return (
             <div>
                 Загрузка...
@@ -45,10 +50,18 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
                         <>
                             <p>Наименование - количество</p>
                             {
-                                // TODO: Доделать, возможно надо делать роут для вариантов!!!
                                 draftItems.map((item, index) => (
                                     <div key={`draft-item-${index}`}>
-                                        <p>{product.name} {item.variant} - {item.quantity}</p>
+                                        <p>{product?.name}</p>
+                                        {item.items.map((i, index) => {
+                                            if (variants) {
+                                                const v = variants.find(v => v.id === i.variantId)
+                                                return (
+                                                    <p>Вариант №{index + 1} - размер {v?.size ?? '-'} -
+                                                        количество {i.quantity ?? '-'}</p>
+                                                )
+                                            }
+                                        })}
                                     </div>
                                 ))
                             }

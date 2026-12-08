@@ -1,5 +1,4 @@
 import {useEffect, useState} from "react";
-import {v4 as uuidv4} from 'uuid'
 import type {Product} from "../../interfaces/products.ts";
 import type {User} from "../../interfaces/users.ts";
 import * as React from "react";
