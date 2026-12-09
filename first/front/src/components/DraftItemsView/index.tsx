@@ -20,6 +20,7 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
 }) {
     const [product, setProduct] = React.useState<Product | null>(null);
     const [variants, setVariants] = React.useState<Variant[] | null>(null);
+    const [error, setError] = React.useState<string>('');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -40,8 +41,6 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
             return;
         }
 
-        console.log(draftItems);
-
         for (const item of draftItems[0].items) {
 
             const variant = product?.variants.find((v) => v.id === item.id);
@@ -52,6 +51,7 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
                     title: "Много товара",
                     message: `В заказе размера ${variant?.size} больше чем в наличии, очистите корзину и выберите заново`,
                 });
+                setError(`В заказе размера ${variant?.size} больше чем в наличии, очистите корзину и выберите заново`)
                 return;
             }
         }
@@ -108,6 +108,11 @@ export default function DraftItemsView({draftItems, setDraftItems, setOpenDraftM
                             </button>
                             <button className="btn btn-primary" onClick={() => handleConfirmOrder()}>Оформить заказ
                             </button>
+                            {error && (
+                                <div>
+                                    <p>{error}</p>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <h3>Предметов нет</h3>
