@@ -6,7 +6,6 @@ import type {User} from "./users.ts";
 import * as React from "react";
 
 export interface CatalogInterface {
-    initialDataset: InitialDataset;
     navigateTo: (nextScreen: "catalog" | "detail" | "login" | "orders") => void;
     setSelectedProductId: React.Dispatch<React.SetStateAction<number | null>>;
 }

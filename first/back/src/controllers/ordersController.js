@@ -24,6 +24,12 @@ const getOrders = async (req, res) => {
                     model: User, as: 'user', attributes: {exclude: ['createdAt', 'updatedAt']},
                 },]
             });
+
+            if (!orders || !orders.length) {
+                res.status(404).send('Orders not found');
+                return;
+            }
+
             res.status(200).json({message: 'Success', orders: orders});
         } else {
             const orders = await Order.findAll({
@@ -37,6 +43,12 @@ const getOrders = async (req, res) => {
                     model: User, as: 'user', attributes: {exclude: ['createdAt', 'updatedAt']},
                 },]
             })
+
+            if (!orders || !orders.length) {
+                res.status(404).send('Orders not found');
+                return;
+            }
+
             res.status(200).json({message: 'Success', orders: orders});
         }
     } catch (err) {
@@ -109,7 +121,10 @@ const createOrder = async (req, res) => {
             const unit_price = product.base_price - (product.base_price * discount)
             const totalPrice = totalCount * unit_price;
 
+            const orderLastId = await Order.max('id')
+
             const order = await Order.create({
+                id: orderLastId + 1,
                 status: 'new', totalPrice, totalCount, userId: userId
             }, {transaction: t})
 
@@ -462,7 +477,7 @@ const deleteOrder = async (req, res) => {
         const t = await sequelize.transaction();
 
         try {
-            if (order.status === 'cancelled') {
+            if (order.status === 'cancelled' || order.status === 'completed') {
                 await OrderItem.destroy({where: {orderId: order.id}, transaction: t});
                 await Order.destroy({where: {id: order.id}, transaction: t});
 

@@ -1,5 +1,4 @@
 import {useEffect, useState} from "react";
-import rawMockData from "./data/mockData.json";
 import './App.css'
 
 import Header from './components/Header'
@@ -14,20 +13,14 @@ import type {User} from "./interfaces/users.ts";
 import type {Notice} from "./interfaces/notice.ts";
 import type {DraftItem} from "./interfaces/draftItems.ts";
 import * as React from "react";
-import type {InitialDataset} from "./interfaces/initialDataset.ts";
 import authApi from "./services/authApi.ts";
 
 import loadUser from "./utils/loadUser.ts";
 
-// Выберите ваш вариант: "variantA" (обувь) или "variantB" (спортинвентарь)
-const ACTIVE_VARIANT = "variantA";
-const STORAGE_KEY = `pr_de_state_${ACTIVE_VARIANT}`;
-
-const initialDataset: InitialDataset = rawMockData[ACTIVE_VARIANT];
-const COMPANY_NAME = initialDataset.companyName;
+const COMPANY_NAME = "ООО «СтепМаркет»";
 
 const PAGE_TITLES = {
-    catalog: `${COMPANY_NAME} — ${initialDataset.catalogTitle}`,
+    catalog: `${COMPANY_NAME} — Каталог обуви`,
     detail: `${COMPANY_NAME} — Карточка товара`,
     login: `${COMPANY_NAME} — Авторизация`,
     orders: `${COMPANY_NAME} — Управление заказами`,
@@ -94,7 +87,6 @@ export default function App() {
             setLoginError('Пользователь не найден')
             return
         }
-        console.log("login", res)
 
         const foundUser = res.user;
 
@@ -120,7 +112,8 @@ export default function App() {
             <Header navigateTo={navigateTo} COMPANY_NAME={COMPANY_NAME} user={user}
                     handleLogout={handleLogout} setOpenDraftMenu={setOpenDraftMenu}/>
             {openDraftMenu && user && <DraftItemsView draftItems={draftItems} setDraftItems={setDraftItems}
-                                              setOpenDraftMenu={setOpenDraftMenu} user={user} setNotice={setNotice} setScreen={setScreen}/>}
+                                                      setOpenDraftMenu={setOpenDraftMenu} user={user}
+                                                      setNotice={setNotice} setScreen={setScreen}/>}
             <main className="container">
                 {/* TODO: подключите компонент NoticeBanner для показа notice */}
                 {notice && (
@@ -135,7 +128,7 @@ export default function App() {
 
                 {/* Экран 2: Главный каталог */}
                 {screen === "catalog" && (
-                    <Catalog initialDataset={initialDataset} navigateTo={navigateTo}
+                    <Catalog navigateTo={navigateTo}
                              setSelectedProductId={setSelectedProductId}/>
                 )}
 
@@ -150,8 +143,6 @@ export default function App() {
                     <Orders user={user} handleBack={handleBack}/>
                 )}
             </main>
-
-
         </div>
     );
 }

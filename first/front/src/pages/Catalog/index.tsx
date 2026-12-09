@@ -1,5 +1,4 @@
 import ProductCard from '../../components/ProductCard'
-// import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import {useEffect, useState} from 'react'
 import type {CatalogInterface} from '../../interfaces/catalogPage.ts'
 import productsApi from "../../services/productsApi.ts";
@@ -10,7 +9,6 @@ import type {User} from "../../interfaces/users.ts";
 import loadUser from "../../utils/loadUser.ts";
 
 export default function Catalog({
-                                    initialDataset,
                                     navigateTo,
                                     setSelectedProductId
                                 }: CatalogInterface) {
@@ -19,8 +17,6 @@ export default function Catalog({
     const [sort, setSort] = useState('')
     const [user, setUser] = useState<User | null>(loadUser);
 
-
-    // const [isLoading, setIsLoading] = useState(true)
 
     const [products, setProducts] = useState<Product[] | null>(null)
     const [categories, setCategories] = useState<Category[] | null>(null)
@@ -66,7 +62,7 @@ export default function Catalog({
     return (
         <div>
             <div className="page-bar">
-                <h1>{initialDataset.catalogTitle}</h1>
+                <h1>Каталог обуви</h1>
             </div>
             {user !== null && (
                 <div className='filters-bar'>
@@ -92,7 +88,8 @@ export default function Catalog({
             <div className="catalog-list">
                 {products
                     .map((product) => (
-                        <ProductCard key={product.id} product={product} categories={categories} handleClick={handleClick}/>))}
+                        <ProductCard key={product.id} product={product} categories={categories}
+                                     handleClick={handleClick}/>))}
             </div>
         </div>
     )

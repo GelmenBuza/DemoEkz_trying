@@ -1,4 +1,3 @@
-// import {catalogLogic} from "../../uttils/catalogLogic.ts";
 import ProductDetail from '../../components/ProductDetail'
 import type {DetailInterface} from "../../interfaces/detailPage.ts";
 
@@ -25,7 +24,8 @@ export default function Detail({
                 </button>
             </div>
             {/* TODO: подключите компонент ProductDetailView */}
-            <ProductDetail selectedProductId={selectedProductId} user={user} setDraftItems={setDraftItems} setNotice={setNotice}/>
+            <ProductDetail selectedProductId={selectedProductId} user={user} setDraftItems={setDraftItems}
+                           setNotice={setNotice}/>
         </div>
     )
 }

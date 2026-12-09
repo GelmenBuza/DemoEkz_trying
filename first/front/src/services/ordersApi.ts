@@ -1,5 +1,3 @@
-import type {Variant} from "../interfaces/variants.ts";
-
 const BASE_URL = import.meta.env['VITE_API_URL'];
 
 
@@ -52,7 +50,10 @@ const ordersApi = {
         }
     },
 
-    updateOrder: async (userId: number, orderId: number, data: { status: string, items: { id: number, quantity: number }[] }) => {
+    updateOrder: async (userId: number, orderId: number, data: {
+        status: string,
+        items: { id: number, quantity: number }[]
+    }) => {
         try {
             const res = await fetch(`${BASE_URL}/orders/${orderId}`, {
                 method: 'PATCH',

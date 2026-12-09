@@ -5,6 +5,7 @@ import type {Product} from "../../interfaces/products.ts";
 import productsApi from "../../services/productsApi.ts";
 import ordersApi from "../../services/ordersApi.ts";
 import type {User} from "../../interfaces/users.ts";
+import BtnWithAttention from "../btnWithAttention";
 
 
 export default function OrderView({order, user, setOrders}: {
@@ -13,9 +14,10 @@ export default function OrderView({order, user, setOrders}: {
     setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
 }) {
     const [attention, setAttention] = useState(false);
-    const [attentionStatusSwich, setAttentionStatusSwich] = useState(false);
+    const [attentionStatusSwitch, setAttentionStatusSwitch] = useState(false);
     const [attentionDelete, setAttentionDelete] = useState(false);
     const [product, setProduct] = useState<Product | null>(null);
+    const [error, setError] = useState<string>('');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -41,6 +43,7 @@ export default function OrderView({order, user, setOrders}: {
             }))
             setAttention(false)
         } else {
+            setError('Ошибка отмены заказа, попробуйте позже')
             console.error("Cancel order", data.message)
         }
 
@@ -53,11 +56,12 @@ export default function OrderView({order, user, setOrders}: {
 
             setAttention(false)
         } else {
+            setError('Ошибка удаления заказа, попробуйте позже')
             console.error(message)
         }
     }
 
-    const handleSwotchStatus = async () => {
+    const handleSwitchStatus = async () => {
         const data = await ordersApi.updateOrder(user.id, order.id, {status: 'completed', items: order.items});
         if (data.message === 'Success') {
             setOrders(prev => prev.map((ord) => {
@@ -68,6 +72,7 @@ export default function OrderView({order, user, setOrders}: {
             }))
             setAttention(false)
         } else {
+            setError('Ошибка смены статуса заказа, попробуйте позже')
             console.error("Status switch error: ", data.message)
 
         }
@@ -75,44 +80,19 @@ export default function OrderView({order, user, setOrders}: {
 
     return (
         <div className="panel" style={{marginTop: "16px"}}>
-            <div style={{display: "flex", gap: "8px", marginBottom: "12px"}}>
-                {user.role_code === 'admin' &&
-                    (attentionDelete ? (
-                        <div style={{display: "flex", gap: "8px", flexDirection: "column", alignItems: "center"}}>
-                            <p style={{color: "var(--danger)", margin: 0}}>
-                                Данное действие не обратимо, вы уверены?
-                            </p>
-                            <div style={{display: "flex", gap: "8px"}}>
-                                <button className="btn btn-danger" onClick={handleDeleteOrder}>Да</button>
-                                <button className="btn btn-danger" onClick={() => setAttentionDelete(false)}>Нет
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <button className="btn btn-danger" onClick={() => setAttentionDelete(true)}>
-                            Удалить
-                        </button>
-                    ))}
-            </div>
-            <div style={{display: "flex", gap: "8px", marginBottom: "12px"}}>
-                {['admin', 'manager'].includes(user.role_code) && !['cancelled', 'completed'].includes(order?.status ?? '-') &&
-                    (attentionStatusSwich ? (
-                        <div style={{display: "flex", gap: "8px", flexDirection: "column", alignItems: "center"}}>
-                            <p style={{color: "var(--danger)", margin: 0}}>
-                                Данное действие не обратимо, вы уверены?
-                            </p>
-                            <div style={{display: "flex", gap: "8px"}}>
-                                <button className="btn btn-danger" onClick={handleSwotchStatus}>Да</button>
-                                <button className="btn btn-danger" onClick={() => setAttentionStatusSwich(false)}>Нет
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <button className="btn btn-danger" onClick={() => setAttentionStatusSwich(true)}>
-                            Отметить выполненым
-                        </button>
-                    ))}
-            </div>
+            {error && <div>
+                <p>{error}</p>
+            </div>}
+            <BtnWithAttention flag={user.role_code === 'admin'} attention={attentionDelete}
+                              setAttention={setAttentionDelete} callBack={handleDeleteOrder} text={'Удалить'}/>
+            <BtnWithAttention
+                flag={['admin', 'manager'].includes(user.role_code) && !['cancelled', 'completed'].includes(order?.status ?? '-')}
+                attention={attentionStatusSwitch} setAttention={setAttentionStatusSwitch}
+                callBack={handleSwitchStatus} text={'Отметить завершенным'}/>
+            <BtnWithAttention
+                flag={(['admin', 'manager'].includes(user.role_code) || order.userId === user.id) && !['cancelled', 'completed', undefined].includes(order.status)}
+                attention={attention}
+                setAttention={setAttention} callBack={handleCancelOrder} text={'Отменить'}/>
 
             <div className="panel">
                 <p><strong>Дата заказа:</strong> {order.createdAt}</p>
@@ -121,17 +101,6 @@ export default function OrderView({order, user, setOrders}: {
                 <p>
                     <strong>Итоговая сумма:</strong>{order.totalPrice}
                 </p>
-                {attention ?
-                    <div>
-                        <p>Это действие не обратимо вы уверены?</p>
-                        <button onClick={() => setAttention(false)}>Нет</button>
-                        <button onClick={handleCancelOrder}>Да</button>
-                    </div>
-                    :
-                    <button disabled={order?.status === 'cancelled' || order?.status === 'completed'}
-                            onClick={() => setAttention(true)}>Отменить</button>
-                }
-
             </div>
 
             <div className="panel">
